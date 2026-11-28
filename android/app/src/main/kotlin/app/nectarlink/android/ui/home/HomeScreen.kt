@@ -351,10 +351,6 @@ fun HomeScreen(
                     ) {
                         missingCount++
                     }
-                    if (!state.smsAccess) missingCount++
-                    if (!state.callAccess) missingCount++
-                    if (!state.contactsAccess) missingCount++
-                    if (!state.photoAccess) missingCount++
                     if (missingCount > 0) add("permissions_setup_card")
                 }
                 if (state.localsendEnabled) add("localsend_card")
@@ -439,14 +435,6 @@ fun HomeScreen(
                     style = MaterialTheme.typography.headlineMedium,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(
-                    onClick = onOpenFeaturesGuide,
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                ) {
-                    Text(stringResource(R.string.home_guide_title))
-                }
-                // What's new (#461), with a dot after an update brought something.
-                WhatsNewButton()
                 // Reconnects and syncs with the PCs; spins once to say so.
                 val spin = remember { androidx.compose.animation.core.Animatable(0f) }
                 val scope = rememberCoroutineScope()
@@ -470,24 +458,7 @@ fun HomeScreen(
                 }
             }
         }
-        if (showWhatsNewGuideBanner) {
-            item(key = "whats_new_guide_banner", contentType = "banner") {
-                WhatsNewFeaturesGuideCard(
-                    onOpenGuide = {
-                        onDismissWhatsNewGuide()
-                        onOpenFeaturesGuide()
-                    },
-                    onDismiss = onDismissWhatsNewGuide,
-                )
-            }
-        }
-        // After the What's new card, one at a time.
-        if (showHiveInvite && !showWhatsNewGuideBanner) {
-            item(key = "hive_invite", contentType = "banner") {
-                HiveInviteCard(onTry = onTryHive, onDismiss = onDismissHiveInvite)
-            }
-        }
-        // Then, on its own, the ask to come chat on Discord.
+        // On its own, the ask to come chat on Discord.
         if (communityInviteVisible) {
             item(key = "community_invite", contentType = "banner") {
                 CommunityInviteCard(onJoin = onJoinDiscord, onDismiss = onDismissCommunityInvite)
@@ -530,104 +501,6 @@ fun HomeScreen(
                         null
                     },
                 )
-            }
-        }
-        if (webcamSession.active) {
-            item(key = "webcam_active_banner", contentType = "banner") {
-                val pcName = webcamSession.pcId?.let { state.nameOf(it) }
-                    ?: stringResource(R.string.your_pc)
-                val cameraLabel = stringResource(
-                    if (webcamSession.camera == "front") R.string.webcam_camera_front else R.string.webcam_camera_back,
-                )
-                LiveStreamingBanner(
-                    title = stringResource(R.string.webcam_notification_streaming, pcName),
-                    subtitle = stringResource(
-                        R.string.webcam_notification_detail,
-                        webcamSession.width,
-                        webcamSession.height,
-                        cameraLabel,
-                    ),
-                    primaryActionLabel = stringResource(R.string.webcam_stop),
-                    onPrimaryAction = onStopWebcam,
-                    secondaryActionLabel = if (webcamSession.pcId != null) {
-                        stringResource(R.string.action_open_controls)
-                    } else {
-                        null
-                    },
-                    onSecondaryAction = webcamSession.pcId?.let { id -> { onOpenWebcam(id) } },
-                )
-            }
-        }
-        if (recorderSession.active) {
-            item(key = "recorder_active_banner", contentType = "banner") {
-                val pcName = recorderSession.pcId?.let { state.nameOf(it) }
-                    ?: stringResource(R.string.your_pc)
-                val title = if (recorderSession.paused) {
-                    stringResource(R.string.recorder_notification_paused, pcName)
-                } else {
-                    stringResource(R.string.recorder_notification_recording, pcName)
-                }
-                LiveStreamingBanner(
-                    title = title,
-                    subtitle = DateUtils.formatElapsedTime(recorderSession.elapsedMs / 1000L),
-                    primaryActionLabel = stringResource(R.string.action_stop),
-                    onPrimaryAction = onStopRecorder,
-                    secondaryActionLabel = if (recorderSession.pcId != null) {
-                        stringResource(R.string.timeline_action_open)
-                    } else {
-                        null
-                    },
-                    onSecondaryAction = recorderSession.pcId?.let { id -> { onOpenRecorder(id) } },
-                )
-            }
-        }
-        micStreamingTo?.let { pcId ->
-            item(key = "mic_active_banner", contentType = "banner") {
-                val pcName = state.nameOf(pcId) ?: stringResource(R.string.your_pc)
-                LiveStreamingBanner(
-                    title = stringResource(R.string.mic_notification_title, pcName),
-                    subtitle = stringResource(R.string.mic_notification_text),
-                    primaryActionLabel = stringResource(R.string.action_stop),
-                    onPrimaryAction = onStopMic,
-                )
-            }
-        }
-        state.keyboardFromPc.forEach { pcId ->
-            item(key = "keyboard_$pcId", contentType = "banner") {
-                val pcName = state.nameOf(pcId) ?: stringResource(R.string.your_pc)
-                KeyboardBanner(pcName, onStop = { onStopKeyboardFromPc(pcId) })
-            }
-        }
-        state.webcamRequest?.let { req ->
-            item(key = "webcam_request", contentType = "request") {
-                val pcName = state.nameOf(req.pcId) ?: stringResource(R.string.your_pc)
-                Surface(
-                    shape = MaterialTheme.shapes.extraLarge,
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                ) {
-                    Column(Modifier.fillMaxWidth().padding(20.dp)) {
-                        Text(
-                            stringResource(R.string.webcam_request_title, pcName),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            stringResource(R.string.webcam_request_text),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = { onAcceptWebcamRequest(req) }) {
-                                Text(stringResource(R.string.webcam_start))
-                            }
-                            OutlinedButton(onClick = onDismissWebcamRequest) {
-                                Text(stringResource(R.string.action_not_now))
-                            }
-                        }
-                    }
-                }
             }
         }
         state.micRequestFrom?.takeIf { it != micStreamingTo }?.let { pcId ->
@@ -723,17 +596,6 @@ fun HomeScreen(
                 ) { ask.launch(LocalNetwork.PERMISSION) }
             }
         }
-        if (state.remoteInputRequested && !state.inputAccess && !state.elevated) {
-            item(key = "remote_input_requested", contentType = "setup") {
-                val context = LocalContext.current
-                SetupCard(
-                    title = stringResource(R.string.remote_input_requested_title),
-                    text = stringResource(R.string.remote_input_requested_text),
-                ) {
-                    runCatching { context.startActivity(InputService.settingsIntent()) }
-                }
-            }
-        }
         if (state.devices.none { !it.isAndroid }) {
             item(key = "no_paired_pc_card", contentType = "empty_pc") {
                 NoPairedPcCard(
@@ -743,34 +605,6 @@ fun HomeScreen(
                     highlighted = pulsingTarget == GuideHighlightTarget.HOME_PAIR_PC ||
                         pulsingTarget == GuideHighlightTarget.HOME_PC_CARD,
                 )
-            }
-        }
-        // Everything that plays, on the PCs and here (#536). A single PC player
-        // is already on its PC's card, so this shows for two or more, or the phone's own.
-        item(key = "media_center", contentType = "media_center") {
-            val context = LocalContext.current
-            val core = remember(context) { (context.applicationContext as? NectarlinkApplication)?.core }
-            if (core != null) {
-                val pcPlayers by core.pcMedia.all.collectAsStateWithLifecycle()
-                val phonePlayers by core.phoneMedia.players.collectAsStateWithLifecycle()
-                val entries = remember(pcPlayers, phonePlayers, state.devices) {
-                    mediaEntries(pcPlayers, phonePlayers, state.devices.associate { it.id to it.deckState })
-                }
-                if (entries.size > 1 || entries.any { it is MediaEntry.OnPhone }) {
-                    MediaCenterCard(
-                        entries = entries,
-                        onPcCommand = { pc, player, action, position ->
-                            if (action == app.nectarlink.core.MediaAction.SEEK && position != null) {
-                                core.pcMedia.seek(pc, player, position.toLong())
-                            } else {
-                                core.pcMedia.command(pc, player, action)
-                            }
-                        },
-                        onPhoneCommand = { player, action, position -> core.phoneMedia.control(player, action, position) },
-                        onSetPcAudio = onSetPcAudio,
-                        onPickPcOutput = core::setPcAudioOutput,
-                    )
-                }
             }
         }
         // The paired devices: PCs first. Two or more swipe from one to the
@@ -814,10 +648,6 @@ fun HomeScreen(
             ) {
                 missingCount++
             }
-            if (!state.smsAccess) missingCount++
-            if (!state.callAccess) missingCount++
-            if (!state.contactsAccess) missingCount++
-            if (!state.photoAccess) missingCount++
             if (missingCount > 0) {
                 item(key = "permissions_setup_card", contentType = "permissions") {
                     Box(
@@ -863,21 +693,6 @@ fun HomeScreen(
                 }
             }
         }
-        if (state.timeline.isNotEmpty()) {
-            item(key = "timeline_card", contentType = "timeline") {
-                Box(
-                    modifier = Modifier.guideHighlightRing(
-                        highlighted = pulsingTarget == GuideHighlightTarget.HOME_TIMELINE,
-                    ),
-                ) {
-                    TimelineCard(
-                        entries = state.timeline,
-                        total = state.timelineTotal,
-                        onOpen = { showTimeline = true },
-                    )
-                }
-            }
-        }
         if (state.transfers.isNotEmpty()) {
             item(key = "transfers_card", contentType = "transfers") {
                 TransfersCard(
@@ -912,23 +727,6 @@ fun HomeScreen(
             onClearAll = onClearClipboardHistory,
             loadImage = loadClipboardHistoryImage,
             onDismiss = { showClipboardHistory = false },
-        )
-    }
-
-    if (showTimeline) {
-        TimelineDialog(
-            state = state,
-            queryPage = queryTimelinePage,
-            onCopyClip = onCopyClipboardHistory,
-            onResend = onResendTimelineEntry,
-            onDelete = onDeleteTimelineEntry,
-            onClearAll = onClearTimeline,
-            loadClipImage = loadClipboardHistoryImage,
-            onOpenChat = { id ->
-                showTimeline = false
-                onChat(id)
-            },
-            onDismiss = { showTimeline = false },
         )
     }
 }
@@ -1145,9 +943,6 @@ private fun NoPairedPcCard(
             }
             FilledTonalButton(onClick = onOpenWalkthrough) {
                 Text(stringResource(R.string.guide_open_walkthrough))
-            }
-            OutlinedButton(onClick = onOpenFeaturesGuide) {
-                Text(stringResource(R.string.guide_title))
             }
         }
     }
@@ -1471,16 +1266,6 @@ private fun PeerCard(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilledTonalButton(
                 contentPadding = CardButtonPadding,
-                enabled = device.online && device.has("pair.ring"),
-                onClick = { onRing(device.id, !ringing) },
-                modifier = Modifier.weight(1f),
-            ) {
-                Icon(imageVector = BellIcon, contentDescription = null, modifier = Modifier.size(15.dp))
-                Spacer(Modifier.width(6.dp))
-                ButtonLabel(stringResource(if (ringing) R.string.action_stop_ringing else R.string.action_ring_device))
-            }
-            FilledTonalButton(
-                contentPadding = CardButtonPadding,
                 enabled = !device.online || device.has("pair.files"),
                 onClick = { pickFiles.launch(arrayOf("*/*")) },
                 modifier = Modifier.weight(1f),
@@ -1489,36 +1274,15 @@ private fun PeerCard(
                 Spacer(Modifier.width(6.dp))
                 ButtonLabel(stringResource(R.string.action_send_files))
             }
-        }
-        FilledTonalButton(
-            contentPadding = CardButtonPadding,
-            enabled = !device.online || device.has("pair.clipboard"),
-            onClick = { context.startActivity(SendActivity.sendClipboardIntent(context, device.id)) },
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Icon(imageVector = ClipboardIcon, contentDescription = null, modifier = Modifier.size(15.dp))
-            Spacer(Modifier.width(6.dp))
-            ButtonLabel(stringResource(R.string.action_send_clipboard))
-        }
-        // Notes between the two (#698); the history reads while it's away too.
-        FilledTonalButton(
-            contentPadding = CardButtonPadding,
-            onClick = { onChat(device.id) },
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Icon(painter = painterResource(R.drawable.ic_chat), contentDescription = null, modifier = Modifier.size(15.dp))
-            Spacer(Modifier.width(6.dp))
-            ButtonLabel(stringResource(R.string.action_chat))
-        }
-        // This phone as the tablet's touchpad and keyboard (#651), once it takes input.
-        if (device.has("pair.control")) {
             FilledTonalButton(
                 contentPadding = CardButtonPadding,
-                enabled = device.online,
-                onClick = { onRemote(device.id) },
-                modifier = Modifier.fillMaxWidth(),
+                enabled = !device.online || device.has("pair.clipboard"),
+                onClick = { context.startActivity(SendActivity.sendClipboardIntent(context, device.id)) },
+                modifier = Modifier.weight(1f),
             ) {
-                ButtonLabel(stringResource(R.string.peer_control))
+                Icon(imageVector = ClipboardIcon, contentDescription = null, modifier = Modifier.size(15.dp))
+                Spacer(Modifier.width(6.dp))
+                ButtonLabel(stringResource(R.string.action_send_clipboard))
             }
         }
     }
@@ -1648,19 +1412,6 @@ private fun PcCard(
                             maxLines = 1,
                         )
                     }
-                } else if (!device.online && device.canWake && device.wakeState != WakeState.Waking) {
-                    FilledTonalButton(
-                        colors = tonal,
-                        onClick = { onWake(device.id) },
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 4.dp),
-                        modifier = Modifier.heightIn(min = 32.dp),
-                    ) {
-                        Text(
-                            stringResource(R.string.action_wake_pc),
-                            style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1,
-                        )
-                    }
                 }
                 // Stays paired, and stays disconnected until Reconnect (GitHub #48).
                 // At the end of the status line, outlined so it reads as a button.
@@ -1711,79 +1462,7 @@ private fun PcCard(
             val folds by HomeFolds.state(context).collectAsStateWithLifecycle()
             val reducedMotion = LocalReducedMotion.current
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                // 1. Primary Workspace Bento Grid (2x2): Control PC, Deck, Desk Mode, Webcam
-                FoldableSectionTitle(
-                    title = stringResource(R.string.home_section_screen),
-                    folded = HomeFolds.SCREEN in folds,
-                    color = sectionLabelColor,
-                    chevron = ChevronDownIcon,
-                    onToggle = { HomeFolds.toggle(context, HomeFolds.SCREEN) },
-                )
-                AnimatedVisibility(
-                    visible = HomeFolds.SCREEN !in folds,
-                    enter = if (reducedMotion) EnterTransition.None else expandVertically() + fadeIn(),
-                    exit = if (reducedMotion) ExitTransition.None else shrinkVertically() + fadeOut(),
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Button(
-                                contentPadding = CardButtonPadding,
-                                enabled = device.online,
-                                colors = primaryBtn,
-                                onClick = { onRemote(device.id) },
-                                modifier = Modifier.weight(1f).heightIn(min = 46.dp),
-                            ) {
-                                Icon(
-                                    imageVector = RemotePcIcon,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                ButtonLabel(stringResource(R.string.action_remote_pc))
-                            }
-                            FilledTonalButton(
-                                contentPadding = CardButtonPadding,
-                                enabled = device.online,
-                                colors = tonal,
-                                onClick = { onDeck(device.id) },
-                                modifier = Modifier.weight(1f).heightIn(min = 46.dp),
-                            ) {
-                                Icon(
-                                    imageVector = DeckGridIcon,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                ButtonLabel(stringResource(R.string.action_deck_pc))
-                            }
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            FilledTonalButton(
-                                contentPadding = CardButtonPadding,
-                                enabled = device.online,
-                                colors = tonal,
-                                onClick = { onDesk(device.id) },
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
-                            ) {
-                                Icon(
-                                    imageVector = DeskClockIcon,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                ButtonLabel(stringResource(R.string.action_desk_pc))
-                            }
-                        }
-                    }
-                }
-
-                // 2. Files & Clipboard Bento Strip (Always visible, no hidden expander)
+                // Files & Clipboard Bento Strip (Always visible, no hidden expander)
                 FoldableSectionTitle(
                     title = stringResource(R.string.home_section_transfer),
                     folded = HomeFolds.TRANSFER in folds,
@@ -1879,165 +1558,6 @@ private fun PcCard(
                                     Spacer(Modifier.width(6.dp))
                                     ButtonLabel(stringResource(R.string.action_browse_pc_files))
                                 }
-                            }
-                        }
-                        // Notes between the two (#698); the history reads while it's away too.
-                        // In this column: AnimatedVisibility stacks its children on top of
-                        // each other, which drew it over the buttons above (#752).
-                        FilledTonalButton(
-                            contentPadding = CardButtonPadding,
-                            colors = tonal,
-                            onClick = { onChat(device.id) },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_chat),
-                                contentDescription = null,
-                                modifier = Modifier.size(15.dp),
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            ButtonLabel(stringResource(R.string.action_chat))
-                        }
-                    }
-                }
-
-                // 3. Live PC media, master volume, mute, and active output device bar
-                val deckState = device.deckState
-                if (device.online) {
-                    PcAudioCardSection(
-                        pcId = device.id,
-                        pcName = device.name,
-                        deckState = deckState,
-                        ink = ink,
-                        onSetPcAudio = { vol, muted -> onSetPcAudio(device.id, vol, muted) },
-                        micAvailable = false,
-                        micOn = false,
-                        onToggleMic = onToggleMic,
-                    )
-                    // The PC's Wi-Fi and Bluetooth (#636).
-                    PcRadioSwitches(
-                        pcName = device.name,
-                        state = deckState,
-                        onSet = { wifi, bluetooth -> onSetPcRadio(device.id, wifi, bluetooth) },
-                    )
-                    // The phone's sound on the PC, started from here (#398) and
-                    // brought back to the phone from the same button (#521).
-                    if (device.has("mirroring.sound_from_phone") || soundOnPcNow) {
-                        FilledTonalButton(
-                            contentPadding = CardButtonPadding,
-                            colors = tonal,
-                            onClick = { if (soundOnPcNow) onStopSound() else onPhoneSoundOnPc(device.id) },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            ButtonLabel(
-                                stringResource(
-                                    if (soundOnPcNow) R.string.action_phone_sound_back else R.string.action_phone_sound_on_pc,
-                                ),
-                            )
-                        }
-                    }
-                }
-
-                // 4. Utilities & Power Row (Voice Memo, Ring PC, Lock, Sleep)
-                FoldableSectionTitle(
-                    title = stringResource(R.string.home_section_system),
-                    folded = HomeFolds.SYSTEM in folds,
-                    color = sectionLabelColor,
-                    chevron = ChevronDownIcon,
-                    onToggle = { HomeFolds.toggle(context, HomeFolds.SYSTEM) },
-                    top = 2.dp,
-                )
-                AnimatedVisibility(
-                    visible = HomeFolds.SYSTEM !in folds,
-                    enter = if (reducedMotion) EnterTransition.None else expandVertically() + fadeIn(),
-                    exit = if (reducedMotion) ExitTransition.None else shrinkVertically() + fadeOut(),
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            FilledTonalButton(
-                                contentPadding = CardButtonPadding,
-                                enabled = device.online,
-                                colors = tonal,
-                                onClick = { onRing(device.id, !ringing) },
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Icon(
-                                    imageVector = BellIcon,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(15.dp),
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                ButtonLabel(stringResource(if (ringing) R.string.action_stop_ringing else R.string.action_ring_pc))
-                            }
-                        }
-                        if (device.has("device.unlock_from_phone") && device.unlockEnabled) {
-                            OutlinedButton(
-                                contentPadding = CardButtonPadding,
-                                enabled = device.online,
-                                colors = outlined,
-                                border = outline,
-                                onClick = { onUnlock(device.id) },
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                ButtonLabel(stringResource(R.string.action_unlock_pc))
-                            }
-                        }
-                        if (device.has("device.pc_actions")) {
-                            var confirmPowerAction by remember { mutableStateOf<Int?>(null) }
-                            val actions = buildList<Pair<Int, () -> Unit>> {
-                                add(R.string.action_lock_pc to { onPower(device.id, false) })
-                                add(R.string.action_sleep_pc to { onPower(device.id, true) })
-                                if (device.has("device.pc_hibernate")) add(R.string.action_hibernate_pc to { onHibernate(device.id) })
-                                if (device.has("device.pc_shutdown")) {
-                                    add(R.string.action_shutdown_pc to { confirmPowerAction = R.string.action_shutdown_pc })
-                                }
-                                if (device.has("device.pc_restart")) {
-                                    add(R.string.action_restart_pc to { confirmPowerAction = R.string.action_restart_pc })
-                                }
-                            }
-                            actions.chunked(if (actions.size == 4) 2 else 3).forEach { row ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    row.forEach { (label, action) ->
-                                        OutlinedButton(
-                                            contentPadding = CardButtonPadding,
-                                            enabled = device.online,
-                                            colors = outlined,
-                                            border = outline,
-                                            onClick = action,
-                                            modifier = Modifier.weight(1f),
-                                        ) {
-                                            ButtonLabel(stringResource(label))
-                                        }
-                                    }
-                                }
-                            }
-                            confirmPowerAction?.let { label ->
-                                val restart = label == R.string.action_restart_pc
-                                AlertDialog(
-                                    onDismissRequest = { confirmPowerAction = null },
-                                    containerColor = glassModalContainerColor(),
-                                    title = {
-                                        Text(stringResource(if (restart) R.string.restart_pc_title else R.string.shutdown_pc_title, device.name))
-                                    },
-                                    text = { Text(stringResource(if (restart) R.string.restart_pc_text else R.string.shutdown_pc_text)) },
-                                    confirmButton = {
-                                        TextButton(onClick = {
-                                            confirmPowerAction = null
-                                            if (restart) onRestart(device.id) else onShutdown(device.id)
-                                        }) { Text(stringResource(label)) }
-                                    },
-                                    dismissButton = {
-                                        TextButton(onClick = { confirmPowerAction = null }) {
-                                            Text(stringResource(R.string.action_cancel))
-                                        }
-                                    },
-                                )
                             }
                         }
                     }

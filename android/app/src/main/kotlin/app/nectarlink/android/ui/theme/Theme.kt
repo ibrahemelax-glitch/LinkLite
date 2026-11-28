@@ -423,61 +423,26 @@ fun nectarSwitchColors(): androidx.compose.material3.SwitchColors {
 @Composable
 fun NectarlinkTheme(
     appearance: Appearance = Appearance(),
-    mediaSeedColor: UInt? = null,
-    backdrop: Boolean = false,
+    @Suppress("UNUSED_PARAMETER") mediaSeedColor: UInt? = null,
+    @Suppress("UNUSED_PARAMETER") backdrop: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val dark = when (appearance.mode) {
-        "light" -> false
-        "dark" -> true
-        else -> isSystemInDarkTheme()
-    }
-    val graphite = appearance.theme == "graphite"
-    val glass = appearance.theme == "glass"
-    // Hive keeps its own honey: no wallpaper, artwork or phone colors.
-    val hive = appearance.theme == "hive"
-    val isBlackSwatch = !appearance.dynamicColor && appearance.seed == "black"
-    val amoledActive = dark && appearance.amoled && (graphite || isBlackSwatch)
-    val error = when {
-        hive -> if (dark) Tokens.hiveCombError else Tokens.hiveWaxError
-        else -> if (dark) Tokens.errorDark else Tokens.errorLight
-    }
+    val dark = true
+    val graphite = true
+    val glass = false
+    val hive = false
+    val amoledActive = appearance.amoled
+    val error = Tokens.errorDark
     val context = LocalContext.current
-    // The settings alone pick the color source. Artwork applies only when the user turned
-    // "Media artwork color" on; with nothing playing, it falls back to the wallpaper or preset.
-    val artworkSeed = if (!graphite && !hive && appearance.seed == "artwork") mediaSeedColor else null
-    val wallpaper = !graphite && !hive && appearance.dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    val wallpaperSeed = rememberWallpaperSeed(enabled = wallpaper && artworkSeed == null)
-    val baseScheme = when {
-        hive -> remember(dark, error) {
-            (if (dark) Tokens.hiveComb else Tokens.hiveWax).toScheme(dark, error)
-        }
-        graphite -> remember(dark, error) {
-            (if (dark) Tokens.graphiteSlate else Tokens.graphitePaper).toScheme(dark, error)
-        }
-        artworkSeed != null -> remember(artworkSeed, dark, error) {
-            paletteFromSeed(artworkSeed, dark).toScheme(dark, error)
-        }
-        wallpaper && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> remember(context, dark, error, wallpaperSeed) {
-            wallpaperScheme(context, dark, error, wallpaperSeed)
-        }
-        else -> remember(appearance.seed, dark, error) {
-            val seed = Tokens.bloomSeeds[appearance.seed] ?: Tokens.bloomSeeds.getValue(Tokens.DEFAULT_SEED)
-            (if (dark) seed.dark else seed.light).toScheme(dark, error)
-        }
+    val baseScheme = remember(dark, error) {
+        Tokens.graphiteSlate.toScheme(dark, error)
     }
-    val cardPalette = remember(appearance.homeCardSeed, dark) {
-        homeCardColors(appearance.homeCardSeed, dark)
-    }
-    val combBehind = hive && backdrop
-    val targetScheme = remember(baseScheme, glass, dark, amoledActive, combBehind) {
-        val withGlass = if (glass) baseScheme.toGlassScheme(dark) else baseScheme
-        val withAmoled = if (amoledActive) withGlass.toAmoledScheme(glass) else withGlass
-        // Screens let the comb show through; the window paints the surface under it.
-        if (combBehind) withAmoled.copy(background = Color.Transparent) else withAmoled
+    val cardPalette: HomeCardColors? = null
+    val targetScheme = remember(baseScheme, amoledActive) {
+        if (amoledActive) baseScheme.toAmoledScheme(glass = false) else baseScheme
     }
     val reducedMotion = rememberReducedMotion()
-    val powerSaver = rememberPowerSaver()
+    rememberPowerSaver()
 
     // System bar icons follow the app's theme, which can differ from the system's.
     val view = LocalView.current
@@ -511,16 +476,8 @@ fun NectarlinkTheme(
             // separate branches would rebuild the whole app on a switch to or
             // from Hive, losing state such as the selected tab.
             androidx.compose.foundation.layout.Box(
-                androidx.compose.ui.Modifier.fillMaxSize().then(
-                    if (combBehind) androidx.compose.ui.Modifier.background(baseScheme.surface) else androidx.compose.ui.Modifier,
-                ),
+                androidx.compose.ui.Modifier.fillMaxSize(),
             ) {
-                if (combBehind) {
-                    HiveComb(
-                        dark = dark,
-                        animate = appearance.combMotion && !reducedMotion && !powerSaver,
-                    )
-                }
                 content()
             }
         }

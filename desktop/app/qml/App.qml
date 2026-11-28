@@ -41,23 +41,9 @@ QtObject {
     }
 
     function syncShelfWindow() {
-        if (AppController.shelfOpen) {
-            trayTrimTimer.stop()
-            if (!app.shelfWindow) {
-                const w = shelfWindowComponent.createObject(app)
-                if (w) {
-                    app.shelfWindow = w
-                } else {
-                    console.warn("ShelfWindow createObject failed:", shelfWindowComponent.errorString())
-                }
-            }
-        } else {
-            if (app.shelfWindow) {
-                app.shelfWindow.destroy()
-                app.shelfWindow = null
-            }
-            if (!app.mainWindow && Object.keys(app.openMirrors).length === 0)
-                trayTrimTimer.restart()
+        if (app.shelfWindow) {
+            app.shelfWindow.destroy()
+            app.shelfWindow = null
         }
     }
 

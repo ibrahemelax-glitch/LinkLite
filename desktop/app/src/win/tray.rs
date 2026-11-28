@@ -74,6 +74,7 @@ pub enum TrayEvent {
 }
 
 /// Menu texts (translated by the caller).
+#[allow(dead_code)]
 #[derive(Debug, Clone)]
 pub struct MenuLabels {
     pub open: String,
@@ -97,13 +98,8 @@ const HOTKEY_PALETTE_ID: i32 = 103;
 const HOTKEY_SHELF_ID: i32 = 104;
 const ICON_ID: u32 = 1;
 const CMD_OPEN: u32 = 1;
-const CMD_FIND_PHONE: u32 = 2;
 const CMD_QUIT: u32 = 3;
 const CMD_OPEN_LINK: u32 = 4;
-const CMD_TAKE_PHOTO: u32 = 5;
-const CMD_SCAN_DOCUMENT: u32 = 6;
-const CMD_COMMAND_PALETTE: u32 = 7;
-const CMD_SHELF: u32 = 8;
 const CMD_PAUSE_NOTIFICATIONS: u32 = 9;
 const PBT_APMRESUMEAUTOMATIC: usize = 0x12;
 const PBT_APMPOWERSTATUSCHANGE: usize = 0x0A;
@@ -695,11 +691,7 @@ fn show_menu(hwnd: HWND, x: i32, y: i32) {
     let Some(labels) = LABELS.with(|l| l.borrow().clone()) else { return };
     record_foreground_window();
     let to_wide = |s: &str| s.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
-    let (open, find, quit) = (to_wide(&labels.open), to_wide(&labels.find_phone), to_wide(&labels.quit));
-    let palette = to_wide(&labels.command_palette);
-    let shelf = to_wide(&labels.shelf);
-    let take_photo = to_wide(&labels.take_photo);
-    let scan_doc = to_wide(&labels.scan_document);
+    let (open, quit) = (to_wide(&labels.open), to_wide(&labels.quit));
     let link = to_wide(&labels.open_link);
     let pause = to_wide(if crate::notifications::paused() {
         &labels.resume_notifications
@@ -713,13 +705,7 @@ fn show_menu(hwnd: HWND, x: i32, y: i32) {
     let command = unsafe {
         let Ok(menu): windows::core::Result<HMENU> = CreatePopupMenu() else { return };
         let find_flags = if CAN_FIND_PHONE.with(Cell::get) { MF_STRING } else { MF_STRING | MF_GRAYED };
-        let _ = AppendMenuW(menu, find_flags, CMD_TAKE_PHOTO as usize, PCWSTR(take_photo.as_ptr()));
-        let _ = AppendMenuW(menu, find_flags, CMD_SCAN_DOCUMENT as usize, PCWSTR(scan_doc.as_ptr()));
-        let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
         let _ = AppendMenuW(menu, MF_STRING, CMD_OPEN as usize, PCWSTR(open.as_ptr()));
-        let _ = AppendMenuW(menu, MF_STRING, CMD_COMMAND_PALETTE as usize, PCWSTR(palette.as_ptr()));
-        let _ = AppendMenuW(menu, MF_STRING, CMD_SHELF as usize, PCWSTR(shelf.as_ptr()));
-        let _ = AppendMenuW(menu, find_flags, CMD_FIND_PHONE as usize, PCWSTR(find.as_ptr()));
         let _ = AppendMenuW(menu, find_flags, CMD_OPEN_LINK as usize, PCWSTR(link.as_ptr()));
         let _ = AppendMenuW(menu, MF_STRING, CMD_PAUSE_NOTIFICATIONS as usize, PCWSTR(pause.as_ptr()));
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
@@ -732,12 +718,7 @@ fn show_menu(hwnd: HWND, x: i32, y: i32) {
         command.0 as u32
     };
     match command {
-        CMD_TAKE_PHOTO => emit(TrayEvent::TakePhoto),
-        CMD_SCAN_DOCUMENT => emit(TrayEvent::ScanDocument),
         CMD_OPEN => emit(TrayEvent::Open),
-        CMD_COMMAND_PALETTE => emit(TrayEvent::CommandPalette),
-        CMD_SHELF => emit(TrayEvent::Shelf),
-        CMD_FIND_PHONE => emit(TrayEvent::FindPhone),
         CMD_OPEN_LINK => emit(TrayEvent::OpenLinkOnPhone),
         CMD_PAUSE_NOTIFICATIONS => emit(TrayEvent::ToggleNotificationsPause),
         CMD_QUIT => emit(TrayEvent::Quit),

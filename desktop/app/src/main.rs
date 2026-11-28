@@ -8,6 +8,7 @@
 // A GUI app: no console window in release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+#[allow(dead_code)]
 mod agents;
 #[cfg(test)]
 mod app_links;
@@ -16,7 +17,9 @@ mod automations;
 mod badges;
 mod battery;
 mod bridge;
+#[allow(dead_code)]
 mod call_audio;
+#[allow(dead_code)]
 mod calls;
 mod chat;
 mod clipboard;
@@ -24,47 +27,64 @@ mod command_palette;
 mod continuity_camera;
 mod core_host;
 mod crash_events;
+#[allow(dead_code)]
 mod deck;
+#[allow(dead_code)]
 mod deck_images;
 mod doctor;
 mod feed;
+#[allow(dead_code)]
 mod folder_sync;
+#[allow(dead_code)]
 mod gamepad;
 mod hotspot;
 mod i18n;
 mod icons;
+#[allow(dead_code)]
 mod input_share;
 mod launch;
 mod links;
 mod local_api;
 mod logging;
 mod mark;
+#[allow(dead_code)]
 mod media;
+#[allow(dead_code)]
 mod media_file;
+#[allow(dead_code)]
 mod messages;
 mod mirror;
 mod new_settings;
 mod notification_store;
 mod notifications;
+#[allow(dead_code)]
 mod obs;
 mod palette;
 mod pc_audio_stream;
 mod pc_battery;
+#[allow(dead_code)]
 mod pc_mirror;
 mod pc_notifications;
 mod pc_storage;
 mod phone_install;
+#[allow(dead_code)]
 mod phone_mic;
+#[allow(dead_code)]
 mod phone_sound;
+#[allow(dead_code)]
 mod photo_backup;
 mod photos;
+#[allow(dead_code)]
 mod play_on_phone;
+#[allow(dead_code)]
 mod pointer_in;
 // The arithmetic builds and is tested everywhere; only Windows takes the mouse so far.
 #[cfg_attr(not(windows), allow(dead_code))]
 mod pointer_flow;
 mod qr;
+#[allow(dead_code)]
 mod recordings;
+#[allow(dead_code)]
 mod remote;
 mod report_requests;
 mod send_to;
@@ -77,6 +97,7 @@ mod transfers;
 mod update_relay;
 mod updater;
 mod version;
+#[allow(dead_code)]
 mod webcam;
 #[cfg(windows)]
 mod win;
@@ -913,41 +934,23 @@ fn main() -> ExitCode {
     #[cfg(windows)]
     win::share_target::ensure_sparse_package(data_dir.clone());
     clipboard::start();
-    win::smtc::start(media::on_flyout);
-    win::media_sessions::start(media::local_changed);
-    deck::init(&data_dir);
     let settings = settings::Settings::load(&data_dir);
     settings.apply_runtime();
     clipboard::set_auto_send(settings.auto_clipboard);
     clipboard::set_history_enabled(settings.clipboard_history);
     clipboard::set_suggest_actions(settings.suggest_clipboard_actions);
     notifications::set_auto_copy_otp(settings.auto_copy_otp);
-    messages::set_mark_read_on_phone(settings.mark_read_on_phone);
     // Paused pop-ups stay paused after a restart, if the user chose that (#442).
     notifications::set_paused(settings.keep_popups_paused && settings.popups_paused);
     notifications::set_sync_dnd(settings.sync_dnd);
     notifications::set_hold_when_locked(settings.hold_when_locked);
     notifications::start_lock_watch();
-    calls::set_pause_media_on_call(settings.pause_media_on_call);
-    pc_mirror::set_mute_while_watched(settings.mute_while_watched);
-    recordings::init(&settings);
+    pc_mirror::set_mute_while_watched(false);
     send_to::set_enabled(settings.send_to_menu);
     battery::set_enabled(settings.battery_alerts);
     storage::start();
-    folder_sync::start_poller();
-    photo_backup::start();
-    webcam::init(&settings);
-    phone_mic::init(&settings);
-    call_audio::init(&settings);
     local_api::init(&settings);
-    agents::init(&settings);
-    win::widget::write_state_snapshot(&data_dir);
-    win::tray::update_hotkeys(
-        &settings.continuity_photo_hotkey,
-        &settings.continuity_scan_hotkey,
-        &settings.command_palette_hotkey,
-        &settings.shelf_hotkey,
-    );
+    win::tray::update_hotkeys("", "", "", "");
     let updated_from = updater::note_running_version(&data_dir);
     nectarlink_core::whats_new::note_start(&data_dir, updated_from.is_some());
     // A new install has seen every new setting; an update shows them (#656).
@@ -1096,7 +1099,6 @@ fn main() -> ExitCode {
     pc_mirror::stop_all();
     photos::clear_shared_files();
     local_api::stop();
-    agents::stop();
     win::ble_beacon::stop();
     webcam::shutdown();
     storage::shutdown();

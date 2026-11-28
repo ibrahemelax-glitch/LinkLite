@@ -25,6 +25,7 @@ pub mod image;
 pub mod input;
 pub mod install_dir;
 pub mod jumplist;
+#[allow(dead_code)]
 pub mod media_sessions;
 pub mod mp4;
 pub mod net;
@@ -37,14 +38,17 @@ pub mod share_target;
 pub mod shell;
 pub mod shortcut;
 pub mod single_instance;
+#[allow(dead_code)]
 pub mod smtc;
 pub mod sound;
 pub mod toast;
 pub mod tray;
+#[allow(dead_code)]
 pub mod unlock;
 pub mod usb_driver;
 pub mod vcam;
 pub mod wallpaper;
+#[allow(dead_code)]
 pub mod widget;
 pub mod wifi;
 pub mod window_capture;

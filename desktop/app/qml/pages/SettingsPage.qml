@@ -24,7 +24,7 @@ Item {
 
     // Rows are anything with a title and a description (ListRow, SwitchBar...).
     function collectRows(item, section, into) {
-        if (!item) return
+        if (!item || item.hiddenSetting === true) return
         if (typeof item.title === "string" && typeof item.description === "string" && item.title.length > 0)
             into.push({ section: section, title: item.title, description: item.description, item: item })
         const kids = item.children
@@ -39,7 +39,7 @@ Item {
         const kids = column.children
         for (let i = 0; i < kids.length; i++) {
             const section = kids[i].settingsSection
-            if (typeof section === "string" && section.length > 0)
+            if (typeof section === "string" && section.length > 0 && page.sectionTitle(section).length > 0)
                 collectRows(kids[i], section, rows)
         }
         // Sections by name too, so "camera" finds Camera & Audio.
@@ -93,17 +93,15 @@ Item {
     readonly property bool wideLayout: page.width >= 680
 
     readonly property var categories: [
-        { id: "appearance", title: qsTr("Appearance"), icon: Icons.palette, subtitle: qsTr("Theme, mode & colors") },
-        { id: "general", title: qsTr("General"), icon: Icons.laptop, subtitle: qsTr("Startup, clipboard & desktop") },
+        { id: "appearance", title: qsTr("Appearance"), icon: Icons.palette, subtitle: qsTr("Pure black & text size") },
+        { id: "general", title: qsTr("General"), icon: Icons.laptop, subtitle: qsTr("Startup & language") },
         { id: "devices", title: qsTr("Devices"), icon: Icons.phone, subtitle: qsTr("Paired phones & permissions") },
         { id: "install_phone", title: qsTr("Install on a phone"), icon: Icons.usb, subtitle: qsTr("The phone app, over a USB cable") },
         { id: "notifications", title: qsTr("Notifications"), icon: Icons.bell, subtitle: qsTr("Do not disturb & app rules") },
         { id: "files_sync", title: qsTr("Files & Clipboard"), icon: Icons.folder, subtitle: qsTr("Receive folder, clipboard & sharing") },
         { id: "shortcuts", title: qsTr("Shortcuts & Rules"), icon: Icons.bolt, subtitle: qsTr("Hotkeys & automations") },
-        { id: "agents", title: qsTr("AI agents"), icon: Icons.terminal, subtitle: qsTr("Assistants that use your devices") },
-        { id: "storage", title: qsTr("Storage & Privacy"), icon: Icons.clipboardList, subtitle: qsTr("History, caches & retention") },
-        { id: "connection", title: qsTr("Connection & About"), icon: Icons.wifi, subtitle: qsTr("Doctor, Wake-on-LAN, API & version") },
-        { id: "report", title: qsTr("Report a problem"), icon: Icons.warning, subtitle: qsTr("Tell us what went wrong") }
+        { id: "storage", title: qsTr("Storage & Privacy"), icon: Icons.clipboardList, subtitle: qsTr("History & retention") },
+        { id: "connection", title: qsTr("Connection & About"), icon: Icons.wifi, subtitle: qsTr("Doctor & version") }
     ]
 
     // The languages the app speaks besides the system's ({ code, name }).
@@ -323,16 +321,16 @@ Item {
 
     readonly property var toggleGroups: [
         {
-            title: qsTr("Calls, messages & notifications"),
-            keys: ["notifications", "messages", "calls", "call_audio", "contacts"]
+            title: qsTr("Notifications"),
+            keys: ["notifications"]
         },
         {
-            title: qsTr("Files, photos & clipboard"),
-            keys: ["clipboard", "files", "photos", "recordings", "storage", "remote_files"]
+            title: qsTr("Files & Clipboard"),
+            keys: ["clipboard", "files", "storage", "remote_files"]
         },
         {
-            title: qsTr("Screen, camera & control"),
-            keys: ["media", "toggles", "mirroring", "pc_mirror", "webcam", "pc_actions", "remote_input", "commands"]
+            title: qsTr("Screen mirroring"),
+            keys: ["mirroring"]
         }
     ]
 
@@ -349,22 +347,13 @@ Item {
                 }
             }
         }
-        if (isLastGroup) {
-            for (let j = 0; j < allToggles.length; j++) {
-                const name = allToggles[j].name
-                if (allGroupKeys.indexOf(name) === -1)
-                    res.push(allToggles[j])
-            }
-        }
         return res
     }
 
     readonly property var allGroupedKeys: [
-        "notifications", "messages", "calls", "call_audio", "contacts",
-        "clipboard", "files", "photos", "recordings", "storage", "remote_files",
-        "media", "toggles", "mirroring", "pc_mirror", "webcam", "pc_actions", "remote_input", "commands",
-        // Its own row at the top of the card.
-        "unlock"
+        "notifications",
+        "clipboard", "files", "storage", "remote_files",
+        "mirroring"
     ]
 
     FolderDialog {
@@ -810,38 +799,6 @@ Item {
                         ListRow {
                             width: parent.width
                             iconPath: Icons.palette
-                            title: qsTr("Theme")
-                            Segmented {
-                                options: [
-                                    { value: "hive", label: qsTr("Hive") },
-                                    { value: "bloom", label: qsTr("Bloom") },
-                                    { value: "glass", label: qsTr("Glass") },
-                                    { value: "graphite", label: qsTr("Graphite") },
-                                    { value: "fluent", label: qsTr("Fluent") }
-                                ]
-                                value: Theme.hive ? "hive" : (Theme.glass ? "glass" : Preferences.theme)
-                                onPicked: (value) => Preferences.theme = value
-                            }
-                        }
-                        Divider { width: parent.width }
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.moon
-                            title: qsTr("Mode")
-                            Segmented {
-                                options: [
-                                    { value: "system", label: qsTr("System") },
-                                    { value: "light", label: qsTr("Light") },
-                                    { value: "dark", label: qsTr("Dark") }
-                                ]
-                                value: Preferences.colorMode
-                                onPicked: (value) => Preferences.colorMode = value
-                            }
-                        }
-                        Divider { width: parent.width }
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.palette
                             title: qsTr("App size")
                             description: qsTr("Makes text and everything else bigger. Applies when you restart LinkLite.")
                             Segmented {
@@ -855,345 +812,17 @@ Item {
                                 onPicked: (value) => Preferences.uiScale = value
                             }
                         }
-                        // Hive's colors are fixed, and Fluent follows Windows' accent: no seed to pick.
-                        Divider { width: parent.width; visible: !Theme.graphite && !Theme.hive && !Theme.fluent }
+                        Divider { width: parent.width }
                         ListRow {
-                            id: colorRow
+                            id: graphiteAmoledRow
                             width: parent.width
-                            visible: !Theme.graphite && !Theme.hive && !Theme.fluent
-                            stackBelow: true
-                            iconPath: Icons.colorSwatch
-                            title: qsTr("Color")
-                            Column {
-                                id: colorControl
-                                width: Math.max(
-                                    swatchesRow.implicitWidth,
-                                    phonePillsRow.implicitWidth
-                                )
-                                spacing: 8
-
-                                Row {
-                                    id: swatchesRow
-                                    anchors.right: colorRow.stackTrailing ? undefined : parent.right
-                                    spacing: 8
-
-                                    // Wallpaper swatch
-                                    Rectangle {
-                                        id: wallpaperSwatch
-                                        readonly property bool selected: Preferences.seed === "wallpaper"
-                                        readonly property var wallpaperPalette: Theme.wallpaperSeed
-                                            ? Theme.wallpaperSeed[Theme.dark ? "dark" : "light"] : null
-                                        width: 28; height: 28; radius: 14
-                                        activeFocusOnTab: true
-                                        color: wallpaperPalette ? wallpaperPalette.primary : Theme.surfaceContainerHighest
-                                        border.width: selected || Theme.focusVisible(wallpaperSwatch) ? 2 : 0
-                                        border.color: Theme.focusVisible(wallpaperSwatch) ? Theme.primary : Theme.surfaceContent
-                                        Accessible.role: Accessible.RadioButton
-                                        Accessible.name: qsTr("Wallpaper")
-                                        Accessible.checked: selected
-                                        Accessible.onPressAction: Preferences.seed = "wallpaper"
-                                        Keys.onPressed: (event) => {
-                                            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
-                                                Preferences.seed = "wallpaper"
-                                                event.accepted = true
-                                            }
-                                        }
-                                        Icon {
-                                            anchors.centerIn: parent
-                                            width: 14; height: 14
-                                            stroke: 2
-                                            path: Icons.photo
-                                            color: wallpaperSwatch.wallpaperPalette ? wallpaperSwatch.wallpaperPalette.onPrimary : Theme.surfaceContent
-                                        }
-                                        HoverHandler { cursorShape: Qt.PointingHandCursor }
-                                        TapHandler { onTapped: Preferences.seed = "wallpaper" }
-                                    }
-
-                                    // Preset seeds
-                                    Repeater {
-                                        model: Object.keys(Tokens.data.themes.bloom.seeds)
-                                        delegate: Rectangle {
-                                            id: swatch
-                                            required property string modelData
-                                            readonly property bool selected: Preferences.seed === modelData
-                                                || (!Theme.isPhoneSeed && !Theme.isArtworkSeed && Preferences.seed !== "wallpaper" && Theme.seed === modelData)
-                                            width: 28; height: 28; radius: 14
-                                            activeFocusOnTab: true
-                                            color: Tokens.data.themes.bloom.seeds[modelData].seed
-                                            border.width: selected || Theme.focusVisible(swatch) ? 2 : 0
-                                            border.color: Theme.focusVisible(swatch) ? Theme.primary : Theme.surfaceContent
-                                            Accessible.role: Accessible.RadioButton
-                                            Accessible.name: modelData.charAt(0).toUpperCase() + modelData.slice(1)
-                                            Accessible.checked: selected
-                                            Accessible.onPressAction: Preferences.seed = modelData
-                                            Keys.onPressed: (event) => {
-                                                if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
-                                                    Preferences.seed = swatch.modelData
-                                                    event.accepted = true
-                                                }
-                                            }
-                                            Icon {
-                                                anchors.centerIn: parent
-                                                width: 14; height: 14
-                                                stroke: 2
-                                                path: Icons.check
-                                                color: "white"
-                                                visible: swatch.selected
-                                            }
-                                            HoverHandler { cursorShape: Qt.PointingHandCursor }
-                                            TapHandler { onTapped: Preferences.seed = swatch.modelData }
-                                        }
-                                    }
-
-                                    // Compact inline AMOLED toggle shown inside the Color row when Black seed is selected
-                                    Rectangle {
-                                        id: inlineAmoledPill
-                                        visible: !Theme.graphite && Preferences.seed === "black"
-                                        height: 28
-                                        width: inlineAmoledRow.implicitWidth + 16
-                                        radius: 14
-                                        color: Theme.glass ? Theme.tileColor : Theme.surfaceContainerHigh
-                                        border.width: Theme.glass || Preferences.amoled ? 1 : 0
-                                        border.color: Preferences.amoled ? Theme.primary : Theme.cardBorder
-
-                                        Row {
-                                            id: inlineAmoledRow
-                                            anchors.centerIn: parent
-                                            spacing: 6
-
-                                            Txt {
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                role: "caption"
-                                                weight: 600
-                                                text: qsTr("AMOLED")
-                                                color: Preferences.amoled ? Theme.primary : Theme.surfaceContentVariant
-                                            }
-
-                                            Toggle {
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                scale: 0.78
-                                                checked: Preferences.amoled
-                                                label: qsTr("Pure black (AMOLED)")
-                                                onToggled: (on) => Preferences.amoled = on
-                                            }
-                                        }
-                                    }
-                                }
-
-                                // Dynamic pills row: Playing media artwork + paired phone color pills
-                                Row {
-                                    id: phonePillsRow
-                                    anchors.right: colorRow.stackTrailing ? undefined : parent.right
-                                    spacing: 8
-
-                                    // Media artwork dynamic sync pill
-                                    Rectangle {
-                                        id: artworkSwatch
-                                        readonly property bool selected: Theme.isArtworkSeed
-                                        readonly property var artworkPalette: Theme.artworkSeed
-                                            ? Theme.artworkSeed[Theme.dark ? "dark" : "light"] : null
-                                        height: 28
-                                        width: artworkSwatchRow.implicitWidth + 14
-                                        radius: Theme.pill(height)
-                                        activeFocusOnTab: true
-                                        color: selected ? Theme.secondaryContainer : Theme.surfaceContainerHigh
-                                        border.width: selected || Theme.focusVisible(artworkSwatch) ? 2 : 0
-                                        border.color: Theme.focusVisible(artworkSwatch) ? Theme.primary : Theme.surfaceContent
-                                        Accessible.role: Accessible.RadioButton
-                                        Accessible.name: qsTr("Media artwork")
-                                        Accessible.checked: selected
-                                        Accessible.onPressAction: Preferences.seed = "artwork"
-                                        Keys.onPressed: (event) => {
-                                            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
-                                                Preferences.seed = "artwork"
-                                                event.accepted = true
-                                            }
-                                        }
-                                        Row {
-                                            id: artworkSwatchRow
-                                            anchors.centerIn: parent
-                                            spacing: 6
-                                            Rectangle {
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                width: 18; height: 18; radius: 9
-                                                color: Theme.artworkSeed && Theme.artworkSeed.seed
-                                                    ? Theme.artworkSeed.seed
-                                                    : (artworkSwatch.artworkPalette ? artworkSwatch.artworkPalette.primary : Theme.primary)
-                                                Icon {
-                                                    anchors.centerIn: parent
-                                                    width: 11; height: 11
-                                                    stroke: 2
-                                                    path: Icons.music
-                                                    color: "white"
-                                                }
-                                            }
-                                            Txt {
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                role: "label"
-                                                size: 12
-                                                text: qsTr("Media artwork")
-                                                color: artworkSwatch.selected ? Theme.secondaryContainerContent : Theme.surfaceContent
-                                            }
-                                        }
-                                        HoverHandler { cursorShape: Qt.PointingHandCursor }
-                                        TapHandler { onTapped: Preferences.seed = "artwork" }
-                                    }
-
-                                    Repeater {
-                                        model: Theme.phoneSeeds
-                                        delegate: Rectangle {
-                                            id: phoneSwatch
-                                            required property var modelData
-                                            required property int index
-                                            readonly property bool selected: Preferences.seed === modelData.key
-                                                || (Preferences.seed === "phone" && index === 0)
-                                                || (modelData.id.length > 0 && Preferences.seed === "phone:" + modelData.id)
-                                            readonly property var phonePalette: modelData.scheme
-                                                ? modelData.scheme[Theme.dark ? "dark" : "light"] : null
-                                            height: 28
-                                            width: phoneSwatchRow.implicitWidth + 14
-                                            radius: Theme.pill(height)
-                                            activeFocusOnTab: true
-                                            color: selected ? Theme.secondaryContainer : Theme.surfaceContainerHigh
-                                            border.width: selected || Theme.focusVisible(phoneSwatch) ? 2 : 0
-                                            border.color: Theme.focusVisible(phoneSwatch) ? Theme.primary : Theme.surfaceContent
-                                            Accessible.role: Accessible.RadioButton
-                                            Accessible.name: modelData.label
-                                            Accessible.checked: selected
-                                            Accessible.onPressAction: Preferences.seed = modelData.key
-                                            Keys.onPressed: (event) => {
-                                                if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
-                                                    Preferences.seed = phoneSwatch.modelData.key
-                                                    event.accepted = true
-                                                }
-                                            }
-                                            Row {
-                                                id: phoneSwatchRow
-                                                anchors.centerIn: parent
-                                                spacing: 6
-                                                Rectangle {
-                                                    anchors.verticalCenter: parent.verticalCenter
-                                                    width: 18; height: 18; radius: 9
-                                                    color: phoneSwatch.modelData.scheme && phoneSwatch.modelData.scheme.seed
-                                                        ? phoneSwatch.modelData.scheme.seed
-                                                        : (phoneSwatch.phonePalette ? phoneSwatch.phonePalette.primary : Theme.primary)
-                                                    Icon {
-                                                        anchors.centerIn: parent
-                                                        width: 11; height: 11
-                                                        stroke: 2
-                                                        path: Icons.phone
-                                                        color: "white"
-                                                    }
-                                                }
-                                                Txt {
-                                                    anchors.verticalCenter: parent.verticalCenter
-                                                    role: "label"
-                                                    size: 12
-                                                    text: phoneSwatch.modelData.label
-                                                    color: phoneSwatch.selected ? Theme.secondaryContainerContent : Theme.surfaceContent
-                                                }
-                                            }
-                                            HoverHandler { cursorShape: Qt.PointingHandCursor }
-                                            TapHandler { onTapped: Preferences.seed = phoneSwatch.modelData.key }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        Divider { width: parent.width; visible: Theme.hive || appearanceBottomPair.visible }
-
-                        // Hive: the comb's motion instead of Mica (Hive keeps its own colors).
-                        ListRow {
-                            width: parent.width
-                            visible: Theme.hive
-                            iconPath: Icons.sparkle
-                            title: qsTr("Animated comb")
-                            description: AppController.reduceMotion
-                                ? (Qt.platform.os === "windows"
-                                    ? qsTr("Still while animations are off in Windows.")
-                                    : qsTr("Still while animations are off in system settings."))
-                                : (AppController.powerSaver
-                                    ? qsTr("Still while energy saver is on.")
-                                    : qsTr("The honeycomb breathes and pulses."))
+                            iconPath: Icons.moon
+                            title: qsTr("Pure black (AMOLED)")
+                            description: qsTr("Pitch-black #000000 surfaces.")
                             Toggle {
-                                label: qsTr("Animated comb")
-                                checked: Preferences.combMotion
-                                onToggled: (on) => Preferences.combMotion = on
-                            }
-                        }
-
-                        // Side-by-side when Graphite Dark shows Pure Black + Mica backdrop
-                        Item {
-                            id: appearanceBottomPair
-                            readonly property bool showGraphiteAmoled: Theme.graphite && Theme.dark
-                            // Fluent always uses Mica, so there's nothing to switch.
-                            readonly property bool showMica: Qt.platform.os === "windows" && !Theme.fluent
-                                && !!Window.window && Window.window.systemBackdropSupported === true
-                            visible: !Theme.hive && (showMica || showGraphiteAmoled)
-                            width: parent.width
-                            readonly property bool splitCols: showGraphiteAmoled && showMica && width >= 460
-                            readonly property real colWidth: splitCols ? Math.floor((width - 37) / 2) : width
-                            implicitHeight: !showGraphiteAmoled
-                                ? (showMica ? micaRow.implicitHeight : 0)
-                                : (!showMica
-                                    ? graphiteAmoledRow.implicitHeight
-                                    : (splitCols
-                                        ? Math.max(graphiteAmoledRow.implicitHeight, micaRow.implicitHeight)
-                                        : (graphiteAmoledRow.implicitHeight + 1 + micaRow.implicitHeight)))
-
-                            ListRow {
-                                id: graphiteAmoledRow
-                                visible: appearanceBottomPair.showGraphiteAmoled
-                                x: 0
-                                y: appearanceBottomPair.splitCols ? Math.round((parent.height - height) / 2) : 0
-                                width: appearanceBottomPair.colWidth
-                                iconPath: Icons.moon
-                                title: qsTr("Pure black (AMOLED)")
-                                description: qsTr("Pitch-black #000000 surfaces.")
-                                Toggle {
-                                    checked: Preferences.amoled
-                                    label: qsTr("Pure black (AMOLED)")
-                                    onToggled: (on) => Preferences.amoled = on
-                                }
-                            }
-
-                            Rectangle {
-                                visible: appearanceBottomPair.splitCols
-                                x: Math.floor(parent.width / 2)
-                                y: 8
-                                width: 1
-                                height: Math.max(24, parent.height - 16)
-                                color: Theme.outlineVariant
-                            }
-
-                            Divider {
-                                visible: appearanceBottomPair.showGraphiteAmoled && appearanceBottomPair.showMica && !appearanceBottomPair.splitCols
-                                y: graphiteAmoledRow.implicitHeight
-                                width: parent.width
-                            }
-
-                            ListRow {
-                                id: micaRow
-                                visible: appearanceBottomPair.showMica
-                                x: appearanceBottomPair.splitCols ? (parent.width - width) : 0
-                                y: !appearanceBottomPair.showGraphiteAmoled
-                                    ? 0
-                                    : (appearanceBottomPair.splitCols
-                                        ? Math.round((parent.height - height) / 2)
-                                        : (graphiteAmoledRow.implicitHeight + 1))
-                                width: appearanceBottomPair.colWidth
-                                iconPath: Icons.desktop
-                                title: qsTr("Mica backdrop")
-                                description: Qt.platform.os === "windows"
-                                    ? qsTr("Tint window with desktop wallpaper.")
-                                    : qsTr("Only on Windows 11.")
-                                opacity: Qt.platform.os === "windows" ? 1.0 : 0.5
-                                Toggle {
-                                    label: qsTr("Mica backdrop")
-                                    enabled: Qt.platform.os === "windows"
-                                    checked: Preferences.backdrop
-                                    onToggled: (on) => Preferences.backdrop = on
-                                }
+                                checked: Preferences.amoled
+                                label: qsTr("Pure black (AMOLED)")
+                                onToggled: (on) => Preferences.amoled = on
                             }
                         }
                     }
@@ -1288,26 +917,6 @@ Item {
                                         text: Preferences.hostName()
                                     }
                                 }
-                            }
-                        }
-
-                        Divider { width: parent.width }
-
-                        // The right-hand time on Home's Now playing card (#658).
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.play
-                            title: qsTr("Now playing time")
-                            newKey: "media-time"
-                            description: qsTr("What the time on the right of Now playing on Home shows. Clicking it there switches too.")
-                            Segmented {
-                                options: [
-                                    { value: "remaining", label: qsTr("Remaining") },
-                                    { value: "total", label: qsTr("Total") },
-                                    { value: "both", label: qsTr("Both") }
-                                ]
-                                value: ["total", "both"].indexOf(Preferences.mediaTime) >= 0 ? Preferences.mediaTime : "remaining"
-                                onPicked: (v) => Preferences.mediaTime = v
                             }
                         }
 
@@ -1620,20 +1229,6 @@ Item {
 
                         ListRow {
                             width: parent.width
-                            iconPath: Icons.keyboard
-                            title: qsTr("Enter sends messages")
-                            description: qsTr("In mirroring and app windows, Enter presses the app's Send and Ctrl+Enter makes a new line. Needs Assist on the phone.")
-                            Toggle {
-                                label: qsTr("Enter sends messages")
-                                checked: Preferences.enterSends
-                                onToggled: (on) => Preferences.enterSends = on
-                            }
-                        }
-
-                        Divider { width: parent.width }
-
-                        ListRow {
-                            width: parent.width
                             iconPath: Icons.mirror
                             title: qsTr("Right-click is a long press")
                             description: qsTr("In mirroring and app windows, right-click holds a finger down, for menus and selecting. Esc is Back. Shift+click is a long press either way.")
@@ -1683,20 +1278,6 @@ Item {
                                 label: qsTr("Sync clipboard")
                                 checked: Preferences.autoClipboard
                                 onToggled: (on) => Preferences.autoClipboard = on
-                            }
-                        }
-
-                        Divider { width: parent.width }
-
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.clipboard
-                            title: qsTr("Clipboard follows control")
-                            description: qsTr("Send your clipboard to the phone when you start controlling it, or when the mouse moves into its window.")
-                            Toggle {
-                                label: qsTr("Clipboard follows control")
-                                checked: Preferences.flowFollowClipboard
-                                onToggled: (on) => Preferences.flowFollowClipboard = on
                             }
                         }
 
@@ -1757,22 +1338,6 @@ Item {
                                     checked: Preferences.clipboardAutoCopyReceivedFiles
                                     onToggled: (on) => Preferences.clipboardAutoCopyReceivedFiles = on
                                 }
-                            }
-                        }
-
-                        Divider { width: parent.width }
-
-                        // Mark read on the phone
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.messages
-                            title: qsTr("Mark texts read on the phone")
-                            newKey: "mark-read-on-phone"
-                            description: qsTr("Reading a conversation here marks it read on the phone too, in its messaging app.")
-                            Toggle {
-                                label: qsTr("Mark texts read on the phone")
-                                checked: Preferences.markReadOnPhone
-                                onToggled: (on) => Preferences.markReadOnPhone = on
                             }
                         }
 
@@ -1990,8 +1555,10 @@ Item {
                             // The phone beside the PC: the mouse goes over the edge of the screen to it (#107).
                             // Another PC too: its mouse and keyboard, over that edge (D432).
                             ListRow {
+                                visible: false
+                                height: 0
+                                property bool hiddenSetting: true
                                 width: parent.width
-                                visible: Qt.platform.os === "windows"
                                 iconPath: Icons.desktop
                                 title: qsTr("Beside this PC")
                                 newKey: "beside-this-pc"
@@ -2021,7 +1588,9 @@ Item {
                                 id: unlockRow
                                 readonly property var item: deviceCard.toggles.find(t => t.name === "unlock")
                                 width: parent.width
-                                visible: (Qt.platform.os === "windows" || Qt.platform.os === "linux") && item !== undefined
+                                visible: false
+                                height: 0
+                                property bool hiddenSetting: true
                                 iconPath: Icons.lock
                                 title: qsTr("Unlock this PC with the phone")
                                 newKey: "unlock-pc"
@@ -2035,11 +1604,13 @@ Item {
                             // Unlock with phone (#36): set up with the Windows password once the switch is on.
                             Column {
                                 id: unlockSetup
-                                readonly property bool switchOn: deviceCard.toggles.some(t => t.name === "unlock" && t.on)
-                                property bool done: switchOn && AppController.togglesRevision >= 0 && AppController.unlockSetUp(deviceCard.deviceId)
+                                readonly property bool switchOn: false
+                                property bool done: false
                                 property bool busy: false
                                 property string message: ""
-                                visible: Qt.platform.os === "windows" && switchOn
+                                visible: false
+                                height: 0
+                                property bool hiddenSetting: true
                                 width: parent.width
                                 // Lined up with the row's text above (icon 20 + 14).
                                 leftPadding: 34
@@ -3260,6 +2831,9 @@ Item {
                 spacing: Theme.gutter
 
                 Card {
+                    visible: false
+                    height: 0
+                    property bool hiddenSetting: true
                     width: parent.width
                     Column {
                         width: parent.width
@@ -3574,13 +3148,6 @@ Item {
                                     text: qsTr("Lock PC on disconnect")
                                     onClicked: Preferences.addAutomationRule("phone_disconnected", "lock_pc", "")
                                 }
-                                Button {
-                                    variant: "tonal"
-                                    size: "sm"
-                                    iconPath: Icons.plus
-                                    text: qsTr("Pause media on ring")
-                                    onClicked: Preferences.addAutomationRule("call_ringing", "pause_pc_media", "")
-                                }
                             }
                         }
                         Repeater {
@@ -3621,9 +3188,12 @@ Item {
                 }
 
                 // OBS Studio, for Deck tiles that run "obs:" commands.
-                Card {
-                    id: obsCard
-                    width: parent.width
+                    Card {
+                        id: obsCard
+                        visible: false
+                        height: 0
+                        property bool hiddenSetting: true
+                        width: parent.width
                     property bool hasPassword: Preferences.obsHasPassword()
                     Column {
                         width: parent.width
@@ -3913,105 +3483,21 @@ Item {
                         }
 
                         Divider { width: parent.width }
-                        // 2. Cross-device timeline
-                        ListRow {
-                            width: parent.width
-                            stackBelow: true
-                            iconPath: Icons.history
-                            title: qsTr("Cross-device timeline")
-                            description: {
-                                const count = Number(page.retentionSummary.timelineItems || 0)
-                                return count === 1
-                                    ? qsTr("1 item stored (max 5,000).")
-                                    : qsTr("%1 items stored (max 5,000).").arg(count)
-                            }
-                            Row {
-                                spacing: 8
-                                Button {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    visible: Number(page.retentionSummary.timelineItems || 0) > 0
-                                    variant: "text"
-                                    size: "sm"
-                                    text: qsTr("Clear")
-                                    onClicked: clearOneSheet.ask(
-                                        qsTr("Clear the Timeline?"),
-                                        qsTr("Deletes the Timeline's entries on this PC. Files stay where they were saved."),
-                                        () => {
-                                            TimelineModel.clearAll()
-                                            AppController.refreshDataRetention()
-                                        })
-                                }
-                                Button {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    variant: "text"
-                                    size: "sm"
-                                    text: qsTr("Open")
-                                    onClicked: AppController.currentPage = "timeline"
-                                }
-                                Segmented {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    options: [
-                                        { value: "30", label: qsTr("30d") },
-                                        { value: "90", label: qsTr("90d") },
-                                        { value: "365", label: qsTr("1y") },
-                                        { value: "0", label: qsTr("All") }
-                                    ]
-                                    value: String(Preferences.timelineRetentionDays)
-                                    onPicked: (value) => {
-                                        Preferences.timelineRetentionDays = Number(value)
-                                        AppController.refreshDataRetention()
-                                    }
-                                }
-                            }
-                        }
-                        Divider { width: parent.width }
-                        // 3. Cached messages & conversations
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.messages
-                            title: qsTr("Cached messages")
-                            description: {
-                                const chatThreads = Number(page.retentionSummary.chatThreads || 0)
-                                const smsThreads = Number(page.retentionSummary.cachedSmsThreads || 0)
-                                const convs = chatThreads + smsThreads
-                                const totalMsgs = Number(page.retentionSummary.chatMessages || 0)
-                                                  + Number(page.retentionSummary.cachedSmsMessages || 0)
-                                const size = page.formatRetentionBytes(page.retentionSummary.messageAttachmentBytes)
-                                const convPart = convs === 1 ? qsTr("1 chat") : qsTr("%1 chats").arg(convs)
-                                const msgPart = totalMsgs === 1 ? qsTr("1 message") : qsTr("%1 messages").arg(totalMsgs)
-                                return qsTr("%1 · %2 · %3 · kept 90 days")
-                                    .arg(convPart)
-                                    .arg(msgPart)
-                                    .arg(size)
-                            }
-                            Button {
-                                variant: "text"
-                                size: "sm"
-                                visible: Number(page.retentionSummary.chatThreads || 0) > 0
-                                         || Number(page.retentionSummary.cachedSmsThreads || 0) > 0
-                                         || Number(page.retentionSummary.chatMessages || 0) > 0
-                                         || Number(page.retentionSummary.cachedSmsMessages || 0) > 0
-                                         || Number(page.retentionSummary.messageAttachmentBytes || 0) > 0
-                                text: qsTr("Clear")
-                                onClicked: AppController.clearMessageCache()
-                            }
-                        }
-                        Divider { width: parent.width }
-                        // 4. Photo thumbnails & Transfer history side-by-side
+                        // Transfer history
                         Item {
                             id: cachePairRow
                             width: parent.width
-                            readonly property bool splitCols: width >= 460
-                            readonly property real colWidth: splitCols ? Math.floor((width - 37) / 2) : width
-                            implicitHeight: splitCols
-                                ? Math.max(photoCacheRow.implicitHeight, transferHistRow.implicitHeight)
-                                : (photoCacheRow.implicitHeight + 1 + transferHistRow.implicitHeight)
+                            readonly property bool splitCols: false
+                            readonly property real colWidth: width
+                            implicitHeight: transferHistRow.implicitHeight
 
                             ListRow {
                                 id: photoCacheRow
-                                x: 0
-                                y: cachePairRow.splitCols ? Math.round((parent.height - height) / 2) : 0
-                                width: cachePairRow.colWidth
+                                visible: false
+                                height: 0
+                                implicitHeight: 0
+                                property bool hiddenSetting: true
+                                width: 0
                                 iconPath: Icons.photo
                                 title: qsTr("Photo thumbnails")
                                 description: {
@@ -4035,12 +3521,6 @@ Item {
                                 width: 1
                                 height: Math.max(24, parent.height - 16)
                                 color: Theme.outlineVariant
-                            }
-
-                            Divider {
-                                visible: !cachePairRow.splitCols
-                                y: photoCacheRow.implicitHeight
-                                width: parent.width
                             }
 
                             ListRow {
@@ -4172,7 +3652,7 @@ Item {
                             iconPath: Icons.bluetooth
                             title: qsTr("Bluetooth when there's no network")
                             newKey: "bluetooth-link"
-                            description: qsTr("A phone paired with this PC in Bluetooth settings stays connected without Wi-Fi or data, for notifications, texts, calls and the clipboard. Turn it on in the phone's Settings too.")
+                            description: qsTr("A phone paired with this PC in Bluetooth settings stays connected without Wi-Fi or data, for notifications and the clipboard. Turn it on in the phone's Settings too.")
                             Toggle {
                                 label: qsTr("Bluetooth when there's no network")
                                 checked: Preferences.bluetoothLink
@@ -4208,38 +3688,6 @@ Item {
                                 size: "sm"
                                 text: qsTr("Manage")
                                 onClicked: relaySheet.open()
-                            }
-                        }
-                        Divider { width: parent.width }
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.power
-                            title: qsTr("Wake from your phone")
-                            description: {
-                                const adapter = AppController.wakeAdapter
-                                const state = AppController.wakeState
-                                if (state === "none" || adapter.length === 0)
-                                    return qsTr("No active network adapter found.")
-                                if (state === "enabled")
-                                    return qsTr("%1 · Wake on Magic Packet ready.").arg(adapter)
-                                return qsTr("%1 · Enable Wake on Magic Packet in Device Manager.").arg(adapter)
-                            }
-                            Row {
-                                spacing: 6
-                                StatusDot {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    online: AppController.wakeState === "enabled"
-                                }
-                                Txt {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    role: "bodySmall"
-                                    muted: true
-                                    text: AppController.wakeState === "enabled" ? qsTr("Ready")
-                                        : AppController.wakeState === "disabled"
-                                          ? (Qt.platform.os === "windows" ? qsTr("Off in Windows") : qsTr("Off in the adapter's settings"))
-                                        : AppController.wakeState === "unknown" ? qsTr("Check settings")
-                                        : qsTr("No adapter")
-                                }
                             }
                         }
                         Divider { width: parent.width }
@@ -4296,12 +3744,12 @@ Item {
                             width: parent.width
                             visible: Preferences.localApiEnabled
                             iconPath: Icons.bell
-                            title: qsTr("Notifications and messages")
+                            title: qsTr("Notifications")
                             newKey: "api-notifications"
-                            description: qsTr("Tools using the API can also read your phones' notifications and conversations. Apps you hide stay hidden.")
+                            description: qsTr("Tools using the API can also read your phones' notifications. Apps you hide stay hidden.")
                             Toggle {
                                 anchors.verticalCenter: parent.verticalCenter
-                                label: qsTr("Notifications and messages")
+                                label: qsTr("Notifications")
                                 checked: Preferences.localApiPrivate
                                 onToggled: (on) => Preferences.localApiPrivate = on
                             }
@@ -4322,14 +3770,6 @@ Item {
                                     text: qsTr("Open logs")
                                     onClicked: Qt.openUrlExternally(AppController.logsUrl())
                                 }
-                                Button {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    variant: "outline"
-                                    size: "sm"
-                                    iconPath: Icons.warning
-                                    text: qsTr("Report a problem")
-                                    onClicked: Report.open()
-                                }
                             }
                         }
                     }
@@ -4349,19 +3789,6 @@ Item {
                                 size: "sm"
                                 text: qsTr("Open")
                                 onClicked: Preferences.restartWalkthrough()
-                            }
-                        }
-                        Divider { width: parent.width }
-                        ListRow {
-                            width: parent.width
-                            iconPath: Icons.book
-                            title: qsTr("Features guide")
-                            description: qsTr("What each feature needs and where to find it.")
-                            Button {
-                                variant: "tonal"
-                                size: "sm"
-                                text: qsTr("Open")
-                                onClicked: AppController.currentPage = "guide"
                             }
                         }
                     }
@@ -5192,7 +4619,7 @@ Item {
                 wrapMode: Text.WordWrap
                 role: "body"
                 muted: true
-                text: qsTr("Deletes clipboard history, Timeline, notification history, cached messages, photo thumbnails and transfer history on this PC. Paired devices, settings and downloaded files are kept.")
+                text: qsTr("Deletes clipboard history, notification history and transfer history on this PC. Paired devices, settings and downloaded files are kept.")
             }
             Row {
                 anchors.right: parent.right

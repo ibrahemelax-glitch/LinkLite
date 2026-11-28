@@ -162,12 +162,6 @@ class MainActivity : ComponentActivity() {
             pendingPairingLink = savedInstanceState.getString(STATE_PENDING_PAIRING_LINK)
         } else {
             handlePairingLink(intent)
-            handleRemoteIntent(intent)
-            handleDeckIntent(intent)
-            handleRecordIntent(intent)
-            handleWebcamIntent(intent)
-            handleReportsIntent(intent)
-            handleChatIntent(intent)
         }
 
         setContent {
@@ -191,8 +185,8 @@ class MainActivity : ComponentActivity() {
             }
             NectarlinkTheme(
                 appearance = appearance,
-                mediaSeedColor = state.activeMediaColor,
-                backdrop = true,
+                mediaSeedColor = null,
+                backdrop = false,
             ) {
                 // Every screen sits on the theme's background, not the
                 // window's (which can't follow the app's own light/dark choice).
@@ -717,7 +711,7 @@ private fun App(
                             pairing = false
                             manualWalkthroughOpen = false
                             activeFirstRunWalkthrough = false
-                            featuresGuideOpen = true
+                            tab = Tab.Home
                             preferences.updateWalkthrough {
                                 it.copy(completed = true, currentStepIndex = WalkthroughStep.Done.index)
                             }
@@ -910,7 +904,7 @@ private fun App(
                 }
             }
             ScreenRoute.Main -> Box(Modifier.fillMaxSize()) {
-                val isGlass = appearance.theme == "glass"
+                val isGlass = false
                 val glassBackdrop = app.nectarlink.android.ui.theme.rememberGlassBackdrop()
                 val onlineCount by remember(state.devices) {
                     androidx.compose.runtime.derivedStateOf { state.devices.count { it.online } }
@@ -1129,12 +1123,9 @@ private fun App(
                                     onStopWebcam = { WebcamService.stop(context) },
                                     onOpenRecorder = { pcId -> recordPcId = pcId },
                                     onStopRecorder = { RecorderService.stop(context) },
-                                    showWhatsNewGuideBanner = startupWalkthrough.showWhatsNewGuideBanner,
-                                    showHiveInvite = hiveInviteShown && appearance.theme != "hive",
-                                    onTryHive = {
-                                        preferences.answerHiveInvite()
-                                        preferences.update { it.copy(theme = "hive") }
-                                    },
+                                    showWhatsNewGuideBanner = false,
+                                    showHiveInvite = false,
+                                    onTryHive = {},
                                     onDismissHiveInvite = preferences::answerHiveInvite,
                                     showCommunityInvite = communityInviteShown && !starAskedNow,
                                     onJoinDiscord = {
@@ -1151,10 +1142,7 @@ private fun App(
                                     onDismissWhatsNewGuide = {
                                         preferences.updateWalkthrough { it.dismissWhatsNewGuide() }
                                     },
-                                    onOpenFeaturesGuide = {
-                                        preferences.updateWalkthrough { it.dismissWhatsNewGuide() }
-                                        featuresGuideOpen = true
-                                    },
+                                    onOpenFeaturesGuide = {},
                                     onOpenWalkthrough = {
                                         preferences.updateWalkthrough { it.goToStep(WalkthroughStep.Welcome) }
                                         manualWalkthroughOpen = true

@@ -260,9 +260,6 @@ fun SettingsScreen(
                         stringResource(R.string.settings_title),
                         style = MaterialTheme.typography.headlineMedium,
                     )
-                    FilledTonalButton(onClick = onOpenFeaturesGuide) {
-                        Text(stringResource(R.string.guide_title))
-                    }
                 }
                 val resources = androidx.compose.ui.platform.LocalResources.current
                 val searchLabel = stringResource(R.string.settings_search)
@@ -352,29 +349,6 @@ fun SettingsScreen(
         if (showAppearance) {
             item(key = "appearance", contentType = "section") {
                 Section(stringResource(R.string.settings_appearance)) {
-                    Label(stringResource(R.string.settings_theme))
-                    Choice(
-                        listOf(
-                            "hive" to stringResource(R.string.theme_hive),
-                            "bloom" to stringResource(R.string.theme_bloom),
-                            "glass" to "Glass",
-                            "graphite" to stringResource(R.string.theme_graphite),
-                        ),
-                        appearance.theme,
-                    ) { value -> onAppearance { it.copy(theme = value) } }
-                    Label(stringResource(R.string.settings_mode))
-                    Choice(
-                        listOf(
-                            "system" to stringResource(R.string.mode_system),
-                            "light" to stringResource(R.string.mode_light),
-                            "dark" to stringResource(R.string.mode_dark),
-                        ),
-                        appearance.mode,
-                    ) { value -> onAppearance { it.copy(mode = value) } }
-                    SettingRowDivider()
-                    HomeCardColorSetting(appearance.homeCardSeed) { seed ->
-                        onAppearance { it.copy(homeCardSeed = seed) }
-                    }
                     if (AppLanguage.supported) {
                         // System and English, plus the language picked from the list (or More).
                         val context = LocalContext.current
@@ -391,187 +365,24 @@ fun SettingsScreen(
                         ) { value ->
                             if (value == "" || value == "en") AppLanguage.set(context, value) else pickLanguage = true
                         }
-                    }
-                    if (appearance.theme == "hive") {
                         SettingRowDivider()
-                        val combTitle = stringResource(R.string.settings_comb_motion)
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                            Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                                Text(combTitle, style = MaterialTheme.typography.titleSmall)
-                                Text(
-                                    stringResource(R.string.settings_comb_motion_hint),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            Switch(
-                                checked = appearance.combMotion,
-                                onCheckedChange = { on -> onAppearance { it.copy(combMotion = on) } },
-                                colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
-                                modifier = Modifier.semantics { contentDescription = combTitle },
+                    }
+                    val amoledTitle = stringResource(R.string.settings_amoled)
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                            Text(amoledTitle, style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                stringResource(R.string.settings_amoled_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                    }
-                    if (appearance.theme == "graphite" && appearance.mode != "light") {
-                        SettingRowDivider()
-                        val amoledTitle = stringResource(R.string.settings_amoled)
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                            Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                                Text(amoledTitle, style = MaterialTheme.typography.titleSmall)
-                                Text(
-                                    stringResource(R.string.settings_amoled_hint),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            Switch(
-                                checked = appearance.amoled,
-                                onCheckedChange = { on -> onAppearance { it.copy(amoled = on) } },
-                                colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
-                                modifier = Modifier.semantics { contentDescription = amoledTitle },
-                            )
-                        }
-                    }
-                    if (appearance.theme == "bloom" || appearance.theme == "glass") {
-                        SettingRowDivider()
-                        val artworkSync = appearance.seed == "artwork"
-                        val artworkColorLabel = stringResource(R.string.settings_theme_artwork_color)
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                            Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                                Text(stringResource(R.string.settings_theme_artwork_color), style = MaterialTheme.typography.titleSmall)
-                                Text(
-                                    stringResource(R.string.settings_theme_artwork_body),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            Switch(
-                                checked = artworkSync,
-                                onCheckedChange = { on ->
-                                    onAppearance {
-                                        it.copy(seed = if (on) "artwork" else Tokens.DEFAULT_SEED)
-                                    }
-                                },
-                                colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
-                                modifier = Modifier.semantics { contentDescription = artworkColorLabel },
-                            )
-                        }
-                        if (!artworkSync && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                            SettingRowDivider()
-                            val dynamicColorTitle = stringResource(R.string.settings_dynamic_color)
-                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                                Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                                    Text(dynamicColorTitle, style = MaterialTheme.typography.titleSmall)
-                                    Text(
-                                        stringResource(R.string.settings_dynamic_color_hint),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                                Switch(
-                                    checked = appearance.dynamicColor,
-                                    onCheckedChange = { on -> onAppearance { it.copy(dynamicColor = on) } },
-                                    colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
-                                    modifier = Modifier.semantics { contentDescription = dynamicColorTitle },
-                                )
-                            }
-                        }
-                        if (!artworkSync) {
-                            SettingRowDivider()
-                            val blackSwatchSelected = (!appearance.dynamicColor || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) && appearance.seed == "black"
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Tokens.bloomSeeds.forEach { (name, seed) ->
-                                    val isSelected = (!appearance.dynamicColor || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) && appearance.seed == name
-                                    val seedLabel = stringResource(bloomSeedLabel(name))
-                                    val isBlackSeed = name == "black"
-                                    val borderColor = when {
-                                        isSelected -> MaterialTheme.colorScheme.onSurface
-                                        isBlackSeed -> androidx.compose.ui.graphics.Color.White.copy(alpha = 0.28f)
-                                        else -> MaterialTheme.colorScheme.outlineVariant
-                                    }
-                                    val borderWidth = when {
-                                        isSelected -> 2.5.dp
-                                        isBlackSeed -> 1.2.dp
-                                        else -> 1.dp
-                                    }
-                                    androidx.compose.foundation.layout.Box(
-                                        contentAlignment = Alignment.Center,
-                                        modifier = Modifier
-                                            .size(38.dp)
-                                            .drawBehind {
-                                                drawCircle(color = seed.color)
-                                                val strokePx = borderWidth.toPx()
-                                                drawCircle(
-                                                    color = borderColor,
-                                                    radius = (size.minDimension - strokePx) * 0.5f,
-                                                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = strokePx),
-                                                )
-                                            }
-                                            .clickable {
-                                                onAppearance {
-                                                    it.copy(dynamicColor = false, seed = name)
-                                                }
-                                            }
-                                            .semantics {
-                                                role = Role.RadioButton
-                                                selected = isSelected
-                                                contentDescription = seedLabel
-                                            },
-                                    ) {
-                                        if (isSelected) {
-                                            Text(
-                                                text = "✓",
-                                                style = MaterialTheme.typography.labelLarge,
-                                                color = if (isBlackSeed) androidx.compose.ui.graphics.Color.White else androidx.compose.ui.graphics.Color.Black,
-                                            )
-                                        }
-                                    }
-                                }
-
-                                // Compact inline AMOLED toggle pill inside the swatch row when Black seed is selected
-                                if (blackSwatchSelected) {
-                                    val amoledLabel = stringResource(R.string.settings_amoled)
-                                    Surface(
-                                        shape = RoundedCornerShape(20.dp),
-                                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                        border = BorderStroke(
-                                            1.dp,
-                                            if (appearance.amoled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                                        ),
-                                        modifier = Modifier.height(38.dp),
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.padding(start = 12.dp, end = 6.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                        ) {
-                                            Text(
-                                                text = "AMOLED",
-                                                style = MaterialTheme.typography.labelMedium,
-                                                color = if (appearance.amoled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                            )
-                                            Switch(
-                                                checked = appearance.amoled,
-                                                onCheckedChange = { on -> onAppearance { it.copy(amoled = on) } },
-                                                colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
-                                                modifier = Modifier
-                                                    .graphicsLayer {
-                                                        scaleX = 0.76f
-                                                        scaleY = 0.76f
-                                                    }
-                                                    .semantics { contentDescription = amoledLabel },
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        Switch(
+                            checked = appearance.amoled,
+                            onCheckedChange = { on -> onAppearance { it.copy(amoled = on) } },
+                            colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
+                            modifier = Modifier.semantics { contentDescription = amoledTitle },
+                        )
                     }
                 }
             }
@@ -632,93 +443,7 @@ fun SettingsScreen(
                                     modifier = Modifier.semantics { contentDescription = storageToggleTitle },
                                 )
                             }
-                            // Another phone using this one as its touchpad target (#651): off until allowed.
-                            if (device.isAndroid) {
-                                val controlTitle = stringResource(R.string.device_control_toggle)
-                                val controlCore = (context.applicationContext as app.nectarlink.android.NectarlinkApplication).core
-                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                                    Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                                        Text(controlTitle, style = MaterialTheme.typography.bodyMedium)
-                                        Text(
-                                            stringResource(R.string.device_control_toggle_hint, device.name),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                    Switch(
-                                        checked = device.controlAllowed,
-                                        onCheckedChange = { controlCore.setControlAllowed(device.id, it) },
-                                        colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
-                                        modifier = Modifier.semantics { contentDescription = controlTitle },
-                                    )
-                                }
-                            }
                             if (!device.isAndroid) {
-                                val micToggleTitle = stringResource(R.string.mic_pc_toggle)
-                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                                    Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                                        Text(micToggleTitle, style = MaterialTheme.typography.bodyMedium)
-                                        Text(
-                                            stringResource(
-                                                if (device.id in startWithoutAsking) R.string.mic_pc_toggle_hint_auto else R.string.mic_pc_toggle_hint,
-                                            ),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                    Switch(
-                                        checked = device.micEnabled,
-                                        onCheckedChange = { enabled -> onSetMicEnabled(device.id, enabled) },
-                                        colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
-                                        modifier = Modifier.semantics { contentDescription = micToggleTitle },
-                                    )
-                                }
-                                if (app.nectarlink.android.unlock.UnlockKeys.supported(context)) {
-                                    val unlockTitle = stringResource(R.string.unlock_pc_toggle)
-                                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                                        Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                                            Text(unlockTitle, style = MaterialTheme.typography.bodyMedium)
-                                            Text(
-                                                stringResource(R.string.unlock_pc_toggle_hint),
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            )
-                                        }
-                                        Switch(
-                                            checked = device.unlockEnabled,
-                                            onCheckedChange = { enabled -> onSetUnlockEnabled(device.id, enabled) },
-                                            colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
-                                            modifier = Modifier.semantics { contentDescription = unlockTitle },
-                                        )
-                                    }
-                                    // Android opens the fingerprint prompt from the background only for
-                                    // apps that may show over other apps; without it, a notification to tap.
-                                    var promptsDirectly by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
-                                    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
-                                        promptsDirectly = Settings.canDrawOverlays(context)
-                                        onPauseOrDispose { }
-                                    }
-                                    if (device.unlockEnabled && !promptsDirectly) {
-                                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                                            Text(
-                                                stringResource(R.string.unlock_prompt_directly_hint),
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.weight(1f).padding(end = 12.dp),
-                                            )
-                                            TextButton(onClick = {
-                                                runCatching {
-                                                    context.startActivity(
-                                                        Intent(
-                                                            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                                                            Uri.parse("package:${context.packageName}"),
-                                                        ),
-                                                    )
-                                                }
-                                            }) { Text(stringResource(R.string.unlock_prompt_directly_action)) }
-                                        }
-                                    }
-                                }
                                 val autoStartTitle = stringResource(R.string.start_without_asking_toggle)
                                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                                     Column(Modifier.weight(1f).padding(end = 12.dp)) {
@@ -913,13 +638,6 @@ fun SettingsScreen(
                         state.hasElevatedCapability(NectarlinkServiceContract.CAP_INPUT_INJECTION),
                         state.hideElevated,
                     )
-                    SettingRowDivider()
-                    DndAccess(state.dndAccess)
-                    SettingRowDivider()
-                    WriteSettingsAccess(
-                        state.writeSettingsAccess ||
-                            state.hasElevatedCapability(NectarlinkServiceContract.CAP_SYSTEM_TOGGLES),
-                    )
                 }
             }
 
@@ -1057,65 +775,6 @@ fun SettingsScreen(
                 }
             }
 
-            item(key = "remote", contentType = "section") {
-                Section(stringResource(R.string.settings_remote)) {
-                    val sensitivityTitle = stringResource(R.string.settings_touchpad_sensitivity)
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                        Text(
-                            sensitivityTitle,
-                            style = MaterialTheme.typography.titleSmall,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(
-                            stringResource(R.string.settings_touchpad_sensitivity_value, touchpadSensitivity),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Slider(
-                        value = touchpadSensitivity,
-                        onValueChange = onTouchpadSensitivity,
-                        valueRange = 0.5f..2.5f,
-                        modifier = Modifier.semantics { contentDescription = sensitivityTitle },
-                    )
-                    SettingRowDivider()
-                    val volumeKeysTitle = stringResource(R.string.settings_volume_keys_control_pc)
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                            Text(volumeKeysTitle, style = MaterialTheme.typography.titleSmall)
-                            Text(
-                                stringResource(R.string.settings_volume_keys_control_pc_hint),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Switch(
-                            checked = volumeKeysControlPc,
-                            onCheckedChange = onSetVolumeKeysControlPc,
-                            colors = app.nectarlink.android.ui.theme.nectarSwitchColors(),
-                            modifier = Modifier.semantics { contentDescription = volumeKeysTitle },
-                        )
-                    }
-                    SettingRowDivider()
-                    // #321: more buffer survives a busy Wi-Fi, less is closer to live.
-                    Text(stringResource(R.string.settings_pc_sound_buffer), style = MaterialTheme.typography.titleSmall)
-                    Text(
-                        stringResource(R.string.settings_pc_sound_buffer_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Choice(
-                        options = listOf(
-                            "40" to stringResource(R.string.settings_buffer_low),
-                            "100" to stringResource(R.string.settings_buffer_medium),
-                            "200" to stringResource(R.string.settings_buffer_high),
-                        ),
-                        selected = pcSoundBufferMs.toString(),
-                        onSelect = { onSetPcSoundBufferMs(it.toInt()) },
-                    )
-                }
-            }
-
             item(key = "localsend", contentType = "section") {
                 Section(
                     title = stringResource(R.string.settings_localsend_title),
@@ -1194,66 +853,7 @@ fun SettingsScreen(
                     }
                     SettingRowDivider()
 
-                    // 3. Timeline
-                    Text(stringResource(R.string.data_timeline_title), style = MaterialTheme.typography.titleSmall)
-                    Text(
-                        stringResource(R.string.data_timeline_subtitle),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Choice(
-                        listOf(
-                            "30" to stringResource(R.string.timeline_retention_30d),
-                            "90" to stringResource(R.string.timeline_retention_90d),
-                            "365" to stringResource(R.string.timeline_retention_1y),
-                            "0" to stringResource(R.string.timeline_retention_all),
-                        ),
-                        state.timelineRetentionDays.toString(),
-                    ) { value -> value.toUIntOrNull()?.let(onSetTimelineRetentionDays) }
-                    if (state.timeline.isNotEmpty() || state.timelineTotal > 0u) {
-                        OutlinedButton(onClick = onClearTimeline) {
-                            Text(stringResource(R.string.data_action_clear))
-                        }
-                    }
-                    SettingRowDivider()
-
-                    // 4. Message cache
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                            Text(stringResource(R.string.data_messages_title), style = MaterialTheme.typography.titleSmall)
-                            Text(
-                                stringResource(R.string.data_messages_subtitle),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        if (state.cachedMmsFiles > 0) {
-                            OutlinedButton(onClick = onClearMessageCache) {
-                                Text(stringResource(R.string.data_action_clear))
-                            }
-                        }
-                    }
-                    SettingRowDivider()
-
-                    // 5. Photo thumbnails & camera cache
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                            Text(stringResource(R.string.data_photos_title), style = MaterialTheme.typography.titleSmall)
-                            Text(
-                                stringResource(R.string.data_photos_subtitle),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        if (state.cachedPhotoFiles > 0) {
-                            OutlinedButton(onClick = onClearPhotoCache) {
-                                Text(stringResource(R.string.data_action_clear))
-                            }
-                        }
-                    }
-                    SettingRowDivider()
-
-                    // 6. Received-file history
+                    // 3. Received-file history
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.weight(1f).padding(end = 12.dp)) {
                             Text(stringResource(R.string.data_received_files_title), style = MaterialTheme.typography.titleSmall)
@@ -1287,20 +887,6 @@ fun SettingsScreen(
         if (showFeatures) {
             item(key = "about", contentType = "section") {
                 Section(stringResource(R.string.settings_about)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                            Text(stringResource(R.string.guide_title), style = MaterialTheme.typography.titleSmall)
-                            Text(
-                                stringResource(R.string.settings_guide_card_body),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        FilledTonalButton(onClick = onOpenFeaturesGuide) {
-                            Text(stringResource(R.string.clip_action_open))
-                        }
-                    }
-                    SettingRowDivider()
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.weight(1f).padding(end = 12.dp)) {
                             Text(stringResource(R.string.guide_open_walkthrough), style = MaterialTheme.typography.titleSmall)
@@ -1347,12 +933,6 @@ fun SettingsScreen(
                         body = stringResource(R.string.support_body),
                         action = stringResource(R.string.support_action),
                     ) { app.nectarlink.android.ui.Link.open(context, app.nectarlink.android.ui.Link.DONATE) }
-                    SettingRowDivider()
-                    CommunityRow(
-                        title = stringResource(R.string.report_title),
-                        body = stringResource(R.string.report_entry_body),
-                        action = stringResource(R.string.clip_action_open),
-                    ) { onReportProblem() }
                 }
             }
         }

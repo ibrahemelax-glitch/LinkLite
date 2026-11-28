@@ -87,42 +87,6 @@ class PhoneToggles(
     fun start() {
         if (started) return
         started = true
-        if (torchCameraId != null) {
-            runCatching { camera?.registerTorchCallback(torchCallback, mainHandler) }
-                .onFailure { Log.w(TAG, "torch callback failed", it) }
-        }
-        runCatching {
-            context.contentResolver.registerContentObserver(
-                Settings.System.getUriFor(Settings.System.SCREEN_BRIGHTNESS),
-                false,
-                settingsObserver,
-            )
-            context.contentResolver.registerContentObserver(
-                Settings.Global.getUriFor(Settings.Global.BLUETOOTH_ON),
-                false,
-                settingsObserver,
-            )
-        }.onFailure { Log.w(TAG, "settings observer failed", it) }
-
-        val filter = IntentFilter().apply {
-            addAction(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED)
-            addAction(NotificationManager.ACTION_NOTIFICATION_POLICY_ACCESS_GRANTED_CHANGED)
-            addAction(AudioManager.RINGER_MODE_CHANGED_ACTION)
-            addAction(VOLUME_CHANGED_ACTION)
-            addAction(WifiManager.WIFI_STATE_CHANGED_ACTION)
-            addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
-        }
-        ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
-        // The flashlight follows the webcam while it streams, so the PC hears when
-        // the webcam starts, stops or switches its torch. Without this the PC kept
-        // showing a torch from the last webcam session as on (#353).
-        webcamWatch = CoroutineScope(Dispatchers.Main).launch {
-            WebcamService.session
-                .map { Triple(it.active, it.hasFlash, it.torchOn) }
-                .distinctUntilChanged()
-                .drop(1)
-                .collect { schedulePush() }
-        }
         pushNow()
     }
 
@@ -133,24 +97,13 @@ class PhoneToggles(
         mainHandler.removeCallbacks(followUpRunnable)
         webcamWatch?.cancel()
         webcamWatch = null
-        if (torchCameraId != null) {
-            runCatching { camera?.unregisterTorchCallback(torchCallback) }
-        }
-        runCatching { context.contentResolver.unregisterContentObserver(settingsObserver) }
-        runCatching { context.unregisterReceiver(receiver) }
     }
 
     /** What `toggles.*` capabilities this phone currently offers. */
     fun capabilities(): List<String> = buildList {
         add("toggles.read")
-        add("toggles.ringer")
-        add("toggles.volume")
-        if (torchCameraId != null) add("toggles.flashlight")
-        if (canChangeDnd(context)) add("toggles.dnd")
-        if (canChangeBrightness(context)) add("toggles.brightness")
         if (Elevated.hasCapability(NectarlinkServiceContract.CAP_SYSTEM_TOGGLES)) {
             add("toggles.wifi")
-            add("toggles.bluetooth")
         }
     }
 

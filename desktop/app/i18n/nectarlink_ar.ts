@@ -12107,7 +12107,35 @@ What it needs
             <source>Receive folder, clipboard &amp; sharing</source>
             <translation>مجلد الاستلام والحافظة والمشاركة</translation>
         </message>
-    </context>
+        <message>
+        <source>Pure black &amp; text size</source>
+        <translation>الأسود النقي وحجم النص</translation>
+    </message>
+    <message>
+        <source>Startup &amp; language</source>
+        <translation>بدء التشغيل واللغة</translation>
+    </message>
+    <message>
+        <source>History &amp; retention</source>
+        <translation>السجل والاحتفاظ</translation>
+    </message>
+    <message>
+        <source>Doctor &amp; version</source>
+        <translation>فحص الاتصال والإصدار</translation>
+    </message>
+    <message>
+        <source>A phone paired with this PC in Bluetooth settings stays connected without Wi-Fi or data, for notifications and the clipboard. Turn it on in the phone&apos;s Settings too.</source>
+        <translation>يبقى الهاتف المقترن بهذا الكمبيوتر في إعدادات Bluetooth متصلًا دون Wi-Fi أو بيانات، للإشعارات والحافظة. فعّله في إعدادات الهاتف أيضًا.</translation>
+    </message>
+    <message>
+        <source>Tools using the API can also read your phones&apos; notifications. Apps you hide stay hidden.</source>
+        <translation>تستطيع الأدوات التي تستخدم الواجهة البرمجية قراءة إشعارات هواتفك أيضًا. تظل التطبيقات التي تخفيها مخفية.</translation>
+    </message>
+    <message>
+        <source>Deletes clipboard history, notification history and transfer history on this PC. Paired devices, settings and downloaded files are kept.</source>
+        <translation>يحذف سجل الحافظة وسجل الإشعارات وسجل النقل على هذا الكمبيوتر. تبقى الأجهزة المقترنة والإعدادات والملفات المنزّلة محفوظة.</translation>
+    </message>
+</context>
     <context>
         <name>Setup</name>
         <message>
@@ -13799,7 +13827,23 @@ What it needs
             <source>Next step</source>
             <translation>الخطوة التالية</translation>
         </message>
-    </context>
+        <message>
+        <source>Core features stay on by default. Optional folder sharing stays off until you turn it on.</source>
+        <translation>تبقى الميزات الأساسية مفعّلة افتراضيًا. وتبقى مشاركة المجلدات الاختيارية متوقفة حتى تقوم بتفعيلها.</translation>
+    </message>
+    <message>
+        <source>Reopen it anytime from Settings.</source>
+        <translation>أعد فتحه في أي وقت من الإعدادات.</translation>
+    </message>
+    <message>
+        <source>Mirror notifications and reply directly from your PC.</source>
+        <translation>اعرض الإشعارات ورد عليها مباشرة من جهاز الكمبيوتر.</translation>
+    </message>
+    <message>
+        <source>Stream your phone screen or open individual phone apps on your PC.</source>
+        <translation>بث شاشة هاتفك أو افتح تطبيقات الهاتف الفردية على جهاز الكمبيوتر.</translation>
+    </message>
+</context>
     <context>
         <name>Webcam</name>
         <message>

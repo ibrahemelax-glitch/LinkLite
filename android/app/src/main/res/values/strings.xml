@@ -649,7 +649,7 @@
     <string name="data_photos_subtitle">Photos are read directly from MediaStore on demand; temporary Continuity Camera captures are kept for up to 24 hours</string>
     <string name="data_received_files_title">Received-file history</string>
     <string name="data_received_files_subtitle">Transfer log kept with Timeline (saved files in Downloads are never deleted)</string>
-    <string name="data_clear_everything_hint">Deletes clipboard history, Timeline, transfer records and caches. Paired PCs and settings are kept.</string>
+    <string name="data_clear_everything_hint">Deletes clipboard history, notification history and transfer records. Paired PCs and settings are kept.</string>
     <string name="data_clear_everything_button">Clear everything…</string>
     <string name="data_clear_everything_dialog_title">Clear all local data?</string>
     <string name="data_clear_everything_dialog_body">Deletes clipboard history, Timeline, received-file records and caches on this phone. Paired PCs and settings are kept.</string>
@@ -1471,7 +1471,7 @@
     <string name="usb_only_tile_label">USB only</string>
     <string name="settings_mobile_data_body">Stay connected over LTE/5G or relay when away from Wi-Fi</string>
     <string name="settings_bluetooth_link_title">Bluetooth when there\'s no network</string>
-    <string name="settings_bluetooth_link_body">A PC paired with this phone in Bluetooth settings stays connected without Wi-Fi or data, for notifications, texts, calls and the clipboard</string>
+    <string name="settings_bluetooth_link_body">A PC paired with this phone in Bluetooth settings stays connected without Wi-Fi or data, for notifications and the clipboard</string>
     <string name="settings_background_clipboard_title">Background clipboard access</string>
     <string name="settings_guide_card_body">Browse every feature, check live requirements, or jump straight to its controls.</string>
     <string name="settings_walkthrough_body">Reopen the setup guide for permissions, pairing, and power levels.</string>

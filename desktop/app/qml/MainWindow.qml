@@ -63,7 +63,9 @@ NativeWindow {
         }
         if (targetId.indexOf("settings:") === 0) {
             const parts = targetId.split(":")
-            const section = parts.length > 1 ? parts[1] : "connection"
+            const rawSec = parts.length > 1 ? parts[1] : "connection"
+            const section = (rawSec === "agents" || rawSec === "updates" || rawSec === "report" || rawSec === "camera_audio")
+                ? "appearance" : rawSec
             window.pendingSettingsSection = section
             window.page = "settings"
             if (pageLoader.item && "currentSection" in pageLoader.item) {
@@ -72,20 +74,8 @@ NativeWindow {
             }
             return
         }
-        if (targetId.indexOf("messages:") === 0 || targetId.indexOf("calls:") === 0 || targetId.indexOf("photos:") === 0) {
-            window.page = "home"
-            return
-        }
-        if (targetId.indexOf("deck:") === 0) {
-            window.page = "deck"
-            return
-        }
         if (targetId.indexOf("apps:") === 0) {
             window.page = "apps"
-            return
-        }
-        if (targetId.indexOf("timeline:") === 0) {
-            window.page = "timeline"
             return
         }
         window.page = "home"
@@ -362,8 +352,8 @@ NativeWindow {
         && (Preferences.backdrop || Theme.glass || Theme.fluent) && !Theme.amoled && !Theme.hive
     property bool micaApplied: false
     property bool micaVisible: false
-    backdrop: micaApplied
-    acrylic: Theme.glass && !Theme.amoled
+    backdrop: false
+    acrylic: false
     Timer {
         id: micaSettle
         interval: 220
@@ -719,28 +709,6 @@ NativeWindow {
                 onClicked: window.page = "apps"
             }
             NavItem {
-                iconPath: Icons.deck
-                text: qsTr("Deck")
-                selected: window.page === "deck"
-                activeHover: rail.hoveredNav === "deck"
-                onHoveredChanged: {
-                    if (hovered) rail.hoveredNav = "deck"
-                    else if (rail.hoveredNav === "deck") rail.hoveredNav = ""
-                }
-                onClicked: window.page = "deck"
-            }
-            NavItem {
-                iconPath: Icons.book
-                text: qsTr("Guide")
-                selected: window.page === "guide"
-                activeHover: rail.hoveredNav === "guide"
-                onHoveredChanged: {
-                    if (hovered) rail.hoveredNav = "guide"
-                    else if (rail.hoveredNav === "guide") rail.hoveredNav = ""
-                }
-                onClicked: window.page = "guide"
-            }
-            NavItem {
                 iconPath: Icons.settings
                 text: qsTr("Settings")
                 selected: window.page === "settings"
@@ -992,30 +960,6 @@ NativeWindow {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 4
 
-                IconButton {
-                    id: paletteTopBtn
-                    anchors.verticalCenter: parent.verticalCenter
-                    iconPath: Icons.search
-                    iconSize: 16
-                    text: qsTr("Commands")
-                    label: Preferences.commandPaletteHotkey.length > 0
-                        ? qsTr("Command palette (%1)").arg(Preferences.commandPaletteHotkey)
-                        : qsTr("Command palette (Ctrl+K)")
-                    onClicked: AppController.openCommandPalette()
-                    Component.onCompleted: window.addCaptionHole(paletteTopBtn)
-                }
-                IconButton {
-                    id: timelineTopBtn
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: (window.page === "home" || window.page === "timeline") && AppController.hasDevices
-                    iconPath: Icons.history
-                    iconSize: 16
-                    text: qsTr("Timeline")
-                    tonal: window.page === "timeline"
-                    label: qsTr("Files, clips, links, photos, recordings and sessions")
-                    onClicked: window.page = window.page === "timeline" ? "home" : "timeline"
-                    Component.onCompleted: window.addCaptionHole(timelineTopBtn)
-                }
                 // Reconnects and syncs with the phones (the title bar lets
                 // clicks through here).
                 IconButton {
@@ -1037,19 +981,6 @@ NativeWindow {
                         easing.type: Easing.OutCubic
                     }
                     Component.onCompleted: window.addCaptionHole(refresh)
-                }
-                // What's new (#461), last on the right; its dot shows after an
-                // update that brought something not seen yet.
-                IconButton {
-                    id: whatsNewBtn
-                    anchors.verticalCenter: parent.verticalCenter
-                    iconPath: Icons.whatsNew
-                    iconSize: 16
-                    label: qsTr("What's new")
-                    dot: AppController.whatsNewPending
-                    tonal: whatsNewLoader.item ? whatsNewLoader.item.opened : false
-                    onClicked: whatsNewLoader.toggle()
-                    Component.onCompleted: window.addCaptionHole(whatsNewBtn)
                 }
             }
         }
@@ -1119,14 +1050,7 @@ NativeWindow {
                 source: {
                     if (!active) return ""
                     switch (window.page) {
-                    case "timeline": return "qrc:/qt/qml/app/nectarlink/qml/pages/TimelinePage.qml"
-                    case "chat": return "qrc:/qt/qml/app/nectarlink/qml/pages/ChatPage.qml"
-                    case "messages": return "qrc:/qt/qml/app/nectarlink/qml/pages/MessagesPage.qml"
-                    case "calls": return "qrc:/qt/qml/app/nectarlink/qml/pages/CallsPage.qml"
-                    case "photos": return "qrc:/qt/qml/app/nectarlink/qml/pages/PhotosPage.qml"
                     case "apps": return "qrc:/qt/qml/app/nectarlink/qml/pages/AppsPage.qml"
-                    case "deck": return "qrc:/qt/qml/app/nectarlink/qml/pages/DeckPage.qml"
-                    case "guide": return "qrc:/qt/qml/app/nectarlink/qml/pages/FeaturesGuidePage.qml"
                     case "settings": return "qrc:/qt/qml/app/nectarlink/qml/pages/SettingsPage.qml"
                     default: return "qrc:/qt/qml/app/nectarlink/qml/pages/HomePage.qml"
                     }
@@ -1208,7 +1132,7 @@ NativeWindow {
             if ("deviceName" in item)
                 item.deviceName = Qt.binding(() => window.currentDeviceName)
             item.completed.connect(() => { window.page = "home" })
-            item.openGuideRequested.connect(() => { window.page = "guide" })
+            item.openGuideRequested.connect(() => { window.page = "home" })
         }
     }
 
@@ -1562,23 +1486,6 @@ NativeWindow {
         }
     }
 
-    Shortcut {
-        sequences: ["Ctrl+K", "Ctrl+P"]
-        onActivated: {
-            if (AppController.commandPaletteOpen)
-                AppController.closeCommandPalette()
-            else
-                AppController.openCommandPalette()
-        }
-    }
-
-    Loader {
-        id: commandPaletteLoader
-        anchors.fill: parent
-        active: AppController.commandPaletteOpen
-        source: active ? "qrc:/qt/qml/app/nectarlink/qml/components/CommandPalette.qml" : ""
-    }
-
     Toast {
         id: toast
         onActionTriggered: AppController.runClipSuggestion()
@@ -1587,9 +1494,5 @@ NativeWindow {
         target: AppController
         function onToast(message) { toast.show(message) }
         function onToastWithAction(message, actionLabel) { toast.showWithAction(message, actionLabel) }
-        function onPendingDialChanged() {
-            if (AppController.pendingDial.length > 0 && window.page !== "calls")
-                window.page = "calls"
-        }
     }
 }

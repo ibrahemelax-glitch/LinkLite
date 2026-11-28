@@ -118,10 +118,9 @@ pub fn start(data_dir: PathBuf, platform: Arc<dyn Platform>) -> std::io::Result<
 /// and input injection (`mirror.input`, `input.inject`) only when enabled for at
 /// least one paired device (or actively sharing).
 pub fn compute_capabilities(
-    #[cfg_attr(not(any(windows, target_os = "linux")), allow(unused_variables))] node: Option<&Node>,
+    #[allow(unused_variables)] node: Option<&Node>,
 ) -> Vec<String> {
     let mut caps = vec![
-        "pc.power".into(),
         // Another PC's clipboard lands here (#432); phones already send theirs.
         "clip.write".into(),
         nectarlink_core::TOGGLES_SHOW.into(),
@@ -138,92 +137,21 @@ pub fn compute_capabilities(
     }
     #[cfg(any(windows, target_os = "linux"))]
     {
-        caps.push(nectarlink_core::PC_WAKE.into());
-        caps.push("media.control".into());
         caps.push(nectarlink_core::STORAGE_MOUNT.into());
         caps.push(nectarlink_core::STORAGE_READ.into());
         caps.push(nectarlink_core::STORAGE_WRITE.into());
-        caps.push(nectarlink_core::DECK_ACTIONS.into());
-        // Wi-Fi and Bluetooth for phones, where there are any (#636).
-        if crate::win::radios::available() {
-            caps.push(nectarlink_core::PC_RADIOS.into());
-        }
-        // Another PC's mouse, over the edge of its screen (D432).
-        caps.push(nectarlink_core::MIRROR_POINTER.into());
-        caps.push(nectarlink_core::PC_SHUTDOWN.into());
-        // Only while hibernation is on: Windows can turn it off (#355).
-        if crate::win::shell::can_hibernate() {
-            caps.push(nectarlink_core::PC_HIBERNATE.into());
-        }
         #[cfg(windows)]
         {
-            caps.push(nectarlink_core::PC_RESTART.into());
             if crate::webcam::supports_hevc() {
                 caps.push(nectarlink_core::MIRROR_HEVC.into());
             }
-            caps.push(nectarlink_core::MEDIA_STREAM.into());
         }
         #[cfg(target_os = "linux")]
         {
             if crate::win::h264::supports_hevc_hardware() {
                 caps.push(nectarlink_core::MIRROR_HEVC.into());
             }
-            if crate::win::window_capture::is_available() && crate::pc_mirror::is_capture_available() {
-                caps.push(nectarlink_core::MEDIA_STREAM.into());
-            }
         }
-    }
-    #[cfg(any(windows, target_os = "linux"))]
-    let mut pc_mirror_enabled = crate::pc_mirror::is_active();
-    #[cfg(any(windows, target_os = "linux"))]
-    let mut remote_input_enabled = false;
-    #[cfg(any(windows, target_os = "linux"))]
-    if let Some(node) = node
-        && let Ok(devices) = node.paired_devices()
-    {
-        for d in devices {
-            if let Ok(toggles) = node.device_toggles(d.id) {
-                for (name, on) in toggles {
-                    if on && name == nectarlink_core::PC_MIRROR_TOGGLE {
-                        pc_mirror_enabled = true;
-                    }
-                    if on && name == "remote_input" {
-                        remote_input_enabled = true;
-                    }
-                }
-            }
-        }
-    }
-    #[cfg(any(windows, target_os = "linux"))]
-    if pc_mirror_enabled && crate::pc_mirror::is_capture_available() {
-        caps.push(nectarlink_core::MIRROR_CAPTURE.into());
-        // A phone viewing this PC picks which screen (#442).
-        #[cfg(windows)]
-        caps.push(nectarlink_core::MIRROR_DISPLAYS.into());
-    }
-    #[cfg(windows)]
-    let input_available = true;
-    #[cfg(target_os = "linux")]
-    let input_available = crate::win::input::is_available();
-    #[cfg(any(windows, target_os = "linux"))]
-    if remote_input_enabled && input_available {
-        caps.push(nectarlink_core::MIRROR_INPUT.into());
-        caps.push(nectarlink_core::INPUT_INJECT.into());
-        if crate::gamepad::is_supported() {
-            caps.push(nectarlink_core::INPUT_GAMEPAD.into());
-        }
-        caps.push(nectarlink_core::INPUT_GESTURES.into());
-    }
-    // Unlock with phone: only once the credential provider is in place.
-    #[cfg(windows)]
-    if crate::win::unlock::is_registered() {
-        caps.push(nectarlink_core::unlock::PC.into());
-        caps.push(nectarlink_core::unlock::FROM_PHONE.into());
-        crate::win::unlock::serve();
-    }
-    #[cfg(target_os = "linux")]
-    if crate::win::phone_unlock::available() {
-        caps.push(nectarlink_protocol::messages::linux_unlock::CAP_PC.into());
     }
     caps
 }
@@ -325,9 +253,6 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
         max_entries: nectarlink_core::DEFAULT_TIMELINE_MAX_ENTRIES,
     });
     let _ = host.node.set(node);
-    // Existing phone enrollment can only be read after the node is published.
-    #[cfg(windows)]
-    crate::win::unlock::serve();
     #[cfg(windows)]
     if !post_start_has_hevc {
         spawn(async move {
@@ -482,7 +407,6 @@ fn dispatch(host: &CoreHost, event: &nectarlink_core::NodeEvent) {
     crate::phone_mic::on_event(event);
     crate::report_requests::on_event(event);
     crate::automations::on_event(event);
-    crate::agents::on_event(event);
     #[cfg(windows)]
     crate::win::pointer_hooks::on_event(event);
     crate::bridge::app::on_home_event(event);

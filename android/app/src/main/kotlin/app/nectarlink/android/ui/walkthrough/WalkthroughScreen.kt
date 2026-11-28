@@ -133,7 +133,7 @@ fun WalkthroughScreen(
     onStepChange: (WalkthroughStep) -> Unit,
     onSkip: () -> Unit,
     onFinishToHome: () -> Unit,
-    onOpenFeaturesGuide: () -> Unit,
+    @Suppress("UNUSED_PARAMETER") onOpenFeaturesGuide: () -> Unit = {},
     onAccessChanged: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -173,11 +173,6 @@ fun WalkthroughScreen(
     val permissionGrantedFlags = remember(
         state.notificationAccess,
         postNotifGranted,
-        state.backgroundUnrestricted,
-        state.callAccess,
-        state.smsAccess,
-        state.contactsAccess,
-        state.photoAccess,
         state.storageAllFilesAccess,
         state.storageSafFolders,
         state.inputAccess,
@@ -187,10 +182,6 @@ fun WalkthroughScreen(
     ) {
         listOf(
             state.notificationAccess && postNotifGranted,
-            state.backgroundUnrestricted,
-            state.callAccess,
-            state.smsAccess && state.contactsAccess,
-            state.photoAccess,
             state.storageAllFilesAccess || state.storageSafFolders.isNotEmpty(),
             state.inputAccess || state.hasElevatedCapability(NectarlinkServiceContract.CAP_INPUT_INJECTION),
         )
@@ -297,7 +288,6 @@ fun WalkthroughScreen(
                 onNext = {
                     step.next?.let(onStepChange)
                 },
-                onOpenFeaturesGuide = onOpenFeaturesGuide,
                 onFinish = onFinishToHome,
             )
         }
@@ -362,7 +352,6 @@ private fun WalkthroughFooterBar(
     hasPairedPc: Boolean,
     onBack: (() -> Unit)?,
     onNext: () -> Unit,
-    onOpenFeaturesGuide: () -> Unit,
     onFinish: () -> Unit,
 ) {
     Row(
@@ -386,22 +375,7 @@ private fun WalkthroughFooterBar(
             }
         }
         if (step == WalkthroughStep.Done) {
-            Box(
-                modifier = Modifier.weight(1f),
-                contentAlignment = Alignment.CenterEnd,
-            ) {
-                FilledTonalButton(
-                    onClick = onOpenFeaturesGuide,
-                    modifier = Modifier.heightIn(min = 46.dp),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.walkthrough_action_open_guide),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
+            Spacer(Modifier.weight(1f))
             Button(
                 onClick = onFinish,
                 modifier = Modifier.heightIn(min = 46.dp),
@@ -1043,24 +1017,6 @@ private fun PermissionsStepContent(
         if (!NotificationListener.hasAccess(context)) {
             runCatching { context.startActivity(NotificationListener.settingsIntent(context)) }
         }
-    }
-
-    val callsLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions(),
-    ) {
-        onAccessChanged()
-    }
-
-    val smsContactsLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions(),
-    ) {
-        onAccessChanged()
-    }
-
-    val photosLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions(),
-    ) {
-        onAccessChanged()
     }
 
     val specs = listOf(
@@ -1933,9 +1889,6 @@ private fun DoneStepContent(
     )
     val notifLabel = stringResource(R.string.walkthrough_perm_notif_title)
     val batteryLabel = stringResource(R.string.walkthrough_perm_battery_title)
-    val callsLabel = stringResource(R.string.walkthrough_perm_calls_title)
-    val smsLabel = stringResource(R.string.walkthrough_perm_sms_title)
-    val photosLabel = stringResource(R.string.walkthrough_perm_photos_title)
     val storageLabel = stringResource(R.string.walkthrough_perm_storage_title)
     val assistLabel = stringResource(R.string.walkthrough_perm_access_title)
     val noneGrantedText = stringResource(R.string.walkthrough_done_no_permissions)
@@ -1943,9 +1896,6 @@ private fun DoneStepContent(
     val grantedPermissions = buildList {
         if (state.notificationAccess && postNotifGranted) add(notifLabel)
         if (state.backgroundUnrestricted) add(batteryLabel)
-        if (state.callAccess) add(callsLabel)
-        if (state.smsAccess && state.contactsAccess) add(smsLabel)
-        if (state.photoAccess) add(photosLabel)
         if (state.storageAllFilesAccess || state.storageSafFolders.isNotEmpty()) add(storageLabel)
         if (state.inputAccess) add(assistLabel)
     }

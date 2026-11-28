@@ -648,7 +648,7 @@
     <string name="data_photos_subtitle">تُقرأ الصور مباشرةً من MediaStore عند الطلب؛ وتُحفظ لقطات كاميرا الاستمرارية المؤقتة لمدة تصل إلى 24 ساعة</string>
     <string name="data_received_files_title">سجل الملفات المستلمة</string>
     <string name="data_received_files_subtitle">سجل النقل محفوظ مع الجدول الزمني (لا تُحذف الملفات المحفوظة في التنزيلات أبدًا)</string>
-    <string name="data_clear_everything_hint">يحذف سجل الحافظة والجدول الزمني وسجلات النقل وذاكرة التخزين المؤقت. تبقى أجهزة الكمبيوتر المقترنة والإعدادات محفوظة.</string>
+    <string name="data_clear_everything_hint">يحذف سجل الحافظة وسجل الإشعارات وسجلات النقل. تبقى أجهزة الكمبيوتر المقترنة والإعدادات محفوظة.</string>
     <string name="data_clear_everything_button">مسح كل شيء…</string>
     <string name="data_clear_everything_dialog_title">هل تريد مسح جميع البيانات المحلية؟</string>
     <string name="data_clear_everything_dialog_body">يحذف سجل الحافظة والجدول الزمني وسجلات الملفات المستلمة وذاكرة التخزين المؤقت على هذا الهاتف. تبقى أجهزة الكمبيوتر المقترنة والإعدادات محفوظة.</string>
@@ -1357,7 +1357,7 @@
     <string name="usb_only_tile_label">USB فقط</string>
     <string name="settings_mobile_data_body">ابقَ متصلًا عبر LTE/5G أو الترحيل عندما تكون بعيدًا عن Wi-Fi</string>
     <string name="settings_bluetooth_link_title">Bluetooth عند انعدام الشبكة</string>
-    <string name="settings_bluetooth_link_body">يبقى الكمبيوتر المقترن بهذا الهاتف في إعدادات Bluetooth متصلًا دون Wi-Fi أو بيانات، للإشعارات والرسائل النصية والمكالمات والحافظة</string>
+    <string name="settings_bluetooth_link_body">يبقى الكمبيوتر المقترن بهذا الهاتف في إعدادات Bluetooth متصلًا دون Wi-Fi أو بيانات، للإشعارات والحافظة</string>
     <string name="settings_background_clipboard_title">الوصول إلى الحافظة في الخلفية</string>
     <string name="settings_guide_card_body">تصفح كل ميزة، وتحقق من المتطلبات الحية، أو انتقل مباشرة إلى عناصر التحكم الخاصة بها.</string>
     <string name="settings_walkthrough_body">أعد فتح دليل الإعداد للأذونات والإقران ومستويات الطاقة.</string>

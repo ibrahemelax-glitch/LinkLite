@@ -69,27 +69,18 @@ FocusScope {
         notifications: true,
         clipboard: true,
         files: true,
-        messages: true,
-        calls: true,
-        media: true,
-        storage: false,
-        remote_input: false,
-        pc_mirror: false
+        mirroring: true,
+        storage: false
     })
 
     readonly property var defaultOnLabels: [
         qsTr("Notifications"),
         qsTr("Clipboard"),
         qsTr("Send files"),
-        qsTr("Now playing"),
-        qsTr("Messages and Calls"),
-        qsTr("Photos"),
-        qsTr("Find my phone")
+        qsTr("Screen mirroring")
     ]
 
     readonly property var optInLabels: [
-        qsTr("Screen mirroring"),
-        qsTr("Remote input"),
         qsTr("Share PC folders")
     ]
 
@@ -108,9 +99,9 @@ FocusScope {
         qsTr("No accounts and no cloud servers. Only an anonymous daily count, which you can turn off."),
         qsTr("Get the Android app from GitHub Releases or install the APK over USB."),
         qsTr("Scan the QR code from the LinkLite Android app, or pick your phone from nearby devices."),
-        qsTr("Safe features are on by default. Higher-trust access stays off until you turn it on."),
+        qsTr("Core features stay on by default. Optional folder sharing stays off until you turn it on."),
         qsTr("Three quick checks so notifications and discovery work reliably on your PC."),
-        qsTr("Reopen it from Settings or the Command Palette.")
+        qsTr("Reopen it anytime from Settings.")
     ]
 
     function refreshDeviceToggles() {
@@ -132,12 +123,8 @@ FocusScope {
             notifications: true,
             clipboard: true,
             files: true,
-            messages: true,
-            calls: true,
-            media: true,
-            storage: false,
-            remote_input: false,
-            pc_mirror: false
+            mirroring: true,
+            storage: false
         }
         for (let i = 0; i < list.length; i++) {
             let entry = list[i]
@@ -609,7 +596,7 @@ FocusScope {
                                 let rightCluster = [
                                     [46, -13], [80, -13], [63, 15]
                                 ]
-                                let optKeys = ["pc_mirror", "remote_input", "storage"]
+                                let optKeys = ["storage"]
                                 for (let j = 0; j < rightCluster.length; j++) {
                                     let activeOpt = walkthrough.hasPairedDevice && walkthrough.isDeviceToggleOn(optKeys[j])
                                     drawStyledHex(
@@ -724,8 +711,8 @@ FocusScope {
                                     model: [
                                         {
                                             icon: Icons.bell,
-                                            title: qsTr("Notifications and Calls"),
-                                            body: qsTr("Reply to notifications, read SMS threads, and answer calls from your PC.")
+                                            title: qsTr("Notifications"),
+                                            body: qsTr("Mirror notifications and reply directly from your PC.")
                                         },
                                         {
                                             icon: Icons.send,
@@ -734,8 +721,8 @@ FocusScope {
                                         },
                                         {
                                             icon: Icons.mirror,
-                                            title: qsTr("Mirroring, Camera, and Audio"),
-                                            body: qsTr("Stream your phone screen, use your phone as a webcam, or route PC audio.")
+                                            title: qsTr("Screen mirroring"),
+                                            body: qsTr("Stream your phone screen or open individual phone apps on your PC.")
                                         },
                                         {
                                             icon: Icons.lock,
@@ -1348,9 +1335,7 @@ FocusScope {
                                                     { key: "notifications", label: qsTr("Notifications") },
                                                     { key: "clipboard", label: qsTr("Clipboard") },
                                                     { key: "files", label: qsTr("Send files") },
-                                                    { key: "media", label: qsTr("Now playing") },
-                                                    { key: "messages", label: qsTr("Messages") },
-                                                    { key: "calls", label: qsTr("Calls") }
+                                                    { key: "mirroring", label: qsTr("Screen mirroring") }
                                                 ]
 
                                                 delegate: RowLayout {
@@ -1399,8 +1384,6 @@ FocusScope {
 
                                             Repeater {
                                                 model: [
-                                                    { key: "pc_mirror", label: qsTr("Screen mirroring") },
-                                                    { key: "remote_input", label: qsTr("Remote input") },
                                                     { key: "storage", label: qsTr("Share PC folders") }
                                                 ]
 
@@ -1668,16 +1651,6 @@ FocusScope {
                                         body: walkthrough.hasPairedDevice
                                             ? qsTr("Your phone is linked and ready on your local network.")
                                             : qsTr("Open the LinkLite Android app whenever you are ready to scan the QR code.")
-                                    },
-                                    {
-                                        icon: Icons.search,
-                                        title: qsTr("Command Palette (Ctrl+K)"),
-                                        body: qsTr("Press Ctrl+K from anywhere in the app to jump to features, send files, or run actions.")
-                                    },
-                                    {
-                                        icon: Icons.book,
-                                        title: qsTr("Features guide"),
-                                        body: qsTr("Browse every feature in LinkLite, see what permissions it needs, and jump straight to it.")
                                     }
                                 ]
 
@@ -1759,16 +1732,6 @@ FocusScope {
             }
 
             Item { Layout.fillWidth: true }
-
-            Button {
-                text: qsTr("Open features guide")
-                iconPath: Icons.book
-                variant: "tonal"
-                size: "md"
-                visible: walkthrough.step === walkthrough.totalSteps - 1
-                Accessible.name: qsTr("Finish setup and open Features guide")
-                onClicked: walkthrough.finishAndOpenGuide()
-            }
 
             Button {
                 text: walkthrough.step === walkthrough.totalSteps - 1

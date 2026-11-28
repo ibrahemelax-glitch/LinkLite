@@ -539,16 +539,12 @@ impl cxx_qt::Initialize for qobject::Preferences {
     fn initialize(mut self: Pin<&mut Self>) {
         let settings = Settings::load(&core_host::host().data_dir);
         settings.apply_runtime();
-        self.as_mut().set_theme(QString::from(settings.theme.name()));
+        self.as_mut().set_theme(QString::from("graphite"));
         self.as_mut().set_seed(QString::from(&settings.seed));
-        self.as_mut().set_color_mode(QString::from(match settings.color_mode {
-            ColorMode::System => "system",
-            ColorMode::Light => "light",
-            ColorMode::Dark => "dark",
-        }));
+        self.as_mut().set_color_mode(QString::from("dark"));
         self.as_mut().set_amoled(settings.amoled);
-        self.as_mut().set_backdrop(settings.backdrop);
-        self.as_mut().set_comb_motion(settings.comb_motion);
+        self.as_mut().set_backdrop(false);
+        self.as_mut().set_comb_motion(false);
         self.as_mut().set_close_to_tray(settings.close_to_tray);
         self.as_mut().set_tray_one_colour(settings.tray_one_colour);
         self.as_mut().set_auto_clipboard(settings.auto_clipboard);
@@ -559,10 +555,10 @@ impl cxx_qt::Initialize for qobject::Preferences {
         crate::clipboard::set_suggest_actions(settings.suggest_clipboard_actions);
         self.as_mut().set_auto_copy_otp(settings.auto_copy_otp);
         crate::notifications::set_auto_copy_otp(settings.auto_copy_otp);
-        self.as_mut().set_mark_read_on_phone(settings.mark_read_on_phone);
-        crate::messages::set_mark_read_on_phone(settings.mark_read_on_phone);
-        self.as_mut().set_pause_media_on_call(settings.pause_media_on_call);
-        self.as_mut().set_mute_while_watched(settings.mute_while_watched);
+        self.as_mut().set_mark_read_on_phone(false);
+        crate::messages::set_mark_read_on_phone(false);
+        self.as_mut().set_pause_media_on_call(false);
+        self.as_mut().set_mute_while_watched(false);
         self.as_mut().set_own_name(QString::from(&settings.own_name));
         self.as_mut().set_language(QString::from(&settings.language));
         self.as_mut().set_media_time(QString::from(&settings.media_time));
@@ -1112,12 +1108,8 @@ impl qobject::Preferences {
             self.as_mut().set_stream_pc_audio_to_phone(on);
         }
         let disk = Settings::load(&core_host::host().data_dir);
-        let disk_theme = QString::from(disk.theme.name());
-        let disk_mode = QString::from(match disk.color_mode {
-            ColorMode::System => "system",
-            ColorMode::Light => "light",
-            ColorMode::Dark => "dark",
-        });
+        let disk_theme = QString::from("graphite");
+        let disk_mode = QString::from("dark");
         let disk_step = i32::from(disk.walkthrough_step.min(6));
         if *self.theme() != disk_theme {
             self.as_mut().set_theme(disk_theme);
@@ -1482,16 +1474,12 @@ impl qobject::Preferences {
         let p = self.rust();
         let (win_screen, win_x, win_y, win_w, win_h, win_max) = crate::settings::window_geometry();
         Settings {
-            theme: Theme::parse(&String::from(&p.theme)),
+            theme: Theme::Graphite,
             seed: String::from(&p.seed),
-            color_mode: match String::from(&p.color_mode).as_str() {
-                "light" => ColorMode::Light,
-                "dark" => ColorMode::Dark,
-                _ => ColorMode::System,
-            },
+            color_mode: ColorMode::Dark,
             amoled: p.amoled,
-            backdrop: p.backdrop,
-            comb_motion: p.comb_motion,
+            backdrop: false,
+            comb_motion: false,
             close_to_tray: p.close_to_tray,
             tray_one_colour: p.tray_one_colour,
             // Whatever is saved now is the choice, not the old default.

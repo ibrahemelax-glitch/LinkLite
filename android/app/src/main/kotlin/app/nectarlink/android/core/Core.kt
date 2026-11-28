@@ -633,9 +633,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 // Allow first Compose frame to draw before registering BroadcastReceivers and ContentObservers on Main.
                 delay(48L)
                 battery.start()
-                accent.start()
                 network.start()
-                if (NotificationListener.hasAccess(context)) phoneMedia.start()
                 _state
                     .map { s -> s.devices.any { it.online } }
                     .distinctUntilChanged()
@@ -743,7 +741,6 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     fun notificationAccessChanged(granted: Boolean, showing: List<Notification>) {
         _state.update { it.copy(notificationAccess = granted) }
         if (granted && _state.value.devices.isNotEmpty()) ConnectionService.start(context)
-        runScope?.launch(Dispatchers.Main) { if (granted) phoneMedia.start() else phoneMedia.stop() }
         enqueueNotificationOp { node ->
             node.updatePower(powerLevel(), capabilities(granted))
             node.notificationsReset(showing)
@@ -857,16 +854,10 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     val currentScope = runScope
                     if (node != null && currentScope != null) {
                         currentScope.launch(Dispatchers.Main) {
-                            if (granted) phoneMedia.start() else phoneMedia.stop()
                             if (_state.value.devices.any { it.online }) toggles.start() else toggles.stop()
-                            if (photoAccess) photos.start() else photos.stop()
-                            if (PhoneCalls.canFollow(context) || PhoneCalls.canReadLog(context)) calls.start() else calls.stop()
-                            if (contactsAccess) contacts.start() else contacts.stop()
-                            if (PhoneSms.canRead(context)) sms.start() else sms.stop()
                         }
                         enqueueNotificationOp {
                             it.updatePower(powerLevel(), capabilities(_state.value.notificationAccess))
-                            if (photoAccess && (!prevPhotos || photoPartialAccess)) it.photosChanged()
                         }
                     }
                 }
@@ -2485,30 +2476,14 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     /** What this phone offers PCs (docs/protocol/capabilities.md). */
     private fun capabilities(notificationAccess: Boolean): List<String> =
         CLIPBOARD_CAPABILITIES +
-            // Play on phone: shows a PC's playback, streamed from the PC.
-            listOf("media.watch") +
             // Shows a paired phone's or tablet's notifications.
             listOf("notify.show") +
             toggles.capabilities() +
-            (if (notificationAccess) NOTIFICATION_CAPABILITIES + MEDIA_CAPABILITIES else emptyList()) +
+            (if (notificationAccess) NOTIFICATION_CAPABILITIES else emptyList()) +
             (if (notificationAccess && NotificationListener.canReadSensitive(context)) listOf("notify.sensitive") else emptyList()) +
             PhoneStorage.capabilities(context) +
-            // Unlock a Windows or Linux PC with a strong biometric.
-            (if (app.nectarlink.android.unlock.UnlockKeys.supported(context)) {
-                listOf("unlock.key", "unlock.linux.key")
-            } else {
-                emptyList()
-            }) +
             (if (InputService.running || Elevated.hasCapability(NectarlinkServiceContract.CAP_INPUT_INJECTION)) {
                 listOf("mirror.input")
-            } else {
-                emptyList()
-            }) +
-            // Another phone's touchpad and keyboard here (#651): a pointer of this
-            // device's own, which needs the Elevated helper.
-            (if (Elevated.hasCapability(NectarlinkServiceContract.CAP_POINTER_FLOW) &&
-                    Elevated.hasCapability(NectarlinkServiceContract.CAP_INPUT_INJECTION)) {
-                listOf("input.inject")
             } else {
                 emptyList()
             }) +
@@ -2530,8 +2505,6 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             } else {
                 emptyList()
             }) +
-            // The PC's mouse over the edge of its screen, with a pointer of the phone's own (#107).
-            (if (Elevated.hasCapability(NectarlinkServiceContract.CAP_POINTER_FLOW)) listOf("mirror.pointer") else emptyList()) +
             // Asked for when a PC wants the sound, or streamed via Elevated helper.
             (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ||
                     Elevated.hasCapability(NectarlinkServiceContract.CAP_DEVICE_AUDIO)) {
