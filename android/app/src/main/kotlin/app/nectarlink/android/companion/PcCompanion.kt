@@ -87,30 +87,11 @@ object PcCompanion {
     }.getOrDefault(false)
 
     fun startObservingPresence(context: Context) {
-        runCatching {
-            val cdm = context.getSystemService(CompanionDeviceManager::class.java) ?: return
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                for (info in cdm.myAssociations) {
-                    runCatching {
-                        val addr = info.deviceMacAddress?.toString()
-                        if (!addr.isNullOrBlank()) {
-                            @Suppress("DEPRECATION")
-                            cdm.startObservingDevicePresence(addr)
-                        }
-                    }
-                }
-            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                @Suppress("DEPRECATION")
-                for (addr in cdm.associations) {
-                    runCatching {
-                        cdm.startObservingDevicePresence(addr)
-                    }
-                }
-            }
-        }
+        // Companion device presence wakeup is disabled in LinkLite.
     }
 
     /** Removes CompanionDeviceManager associations for a removed PC (or all when no PCs remain paired). */
+    @android.annotation.SuppressLint("MissingPermission")
     fun disassociateForRemovedPc(context: Context, pcName: String?, noDevicesRemaining: Boolean) {
         runCatching {
             val cdm = context.getSystemService(CompanionDeviceManager::class.java) ?: return

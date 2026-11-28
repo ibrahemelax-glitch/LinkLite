@@ -229,39 +229,8 @@ object BankingPause {
         var current: String? = null
             private set
 
-        /** Reads the events since the last call; returns the app in front (or [PauseDecider.LOCKED_PACKAGE] when locked or off). */
-        fun poll(): String? {
-            val now = System.currentTimeMillis()
-            if (power?.isInteractive == false || keyguard?.isKeyguardLocked == true) {
-                wasLocked = true
-                current = null
-                lastQueryMs = now
-                return PauseDecider.LOCKED_PACKAGE
-            }
-            val fromMs = if (wasLocked) {
-                wasLocked = false
-                (now - 5_000).coerceAtMost(lastQueryMs)
-            } else {
-                lastQueryMs
-            }
-            val events = runCatching { usage?.queryEvents(fromMs, now) }.getOrNull()
-            lastQueryMs = now
-            if (events != null) {
-                val event = UsageEvents.Event()
-                while (events.hasNextEvent()) {
-                    events.getNextEvent(event)
-                    // ACTIVITY_RESUMED (Android 10+) has the same value.
-                    @Suppress("DEPRECATION")
-                    if (event.eventType == UsageEvents.Event.MOVE_TO_FOREGROUND) {
-                        val pkg = event.packageName
-                        if (current != null || pkg !in PauseDecider.NEUTRAL_PACKAGES) {
-                            current = pkg
-                        }
-                    }
-                }
-            }
-            return current ?: PauseDecider.LOCKED_PACKAGE
-        }
+        /** Banking pause polling is disabled in LinkLite to eliminate background wakeups. */
+        fun poll(): String? = PauseDecider.LOCKED_PACKAGE
     }
 
     // ---- The notification while paused ----

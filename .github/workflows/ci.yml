@@ -157,6 +157,12 @@ jobs:
       - name: Unit tests and lint
         working-directory: android
         run: ./gradlew --no-daemon testDebugUnitTest lintDebug -Pnectarlink.abis=arm64-v8a
+      - name: Print Lint report on failure
+        if: failure()
+        run: |
+          if [ -f android/app/build/reports/lint-results-debug.txt ]; then
+            cat android/app/build/reports/lint-results-debug.txt
+          fi
       - name: Prepare signing key
         env:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
