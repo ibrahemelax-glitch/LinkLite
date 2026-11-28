@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- The LinkLite mark for notifications: flat white, inside the 20dp live area. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="100" android:viewportHeight="100">
+    <group android:pivotX="50" android:pivotY="50" android:scaleX="0.96" android:scaleY="0.96">
+        <path android:pathData="M43,35C20,35 16,39 16,50C16,61 20,65 43,65"
+            android:strokeColor="#FFFFFFFF" android:strokeWidth="11.4" android:strokeLineCap="round"
+            android:fillColor="#00000000" />
+        <path android:pathData="M57,35C80,35 84,39 84,50C84,61 80,65 57,65"
+            android:strokeColor="#FFFFFFFF" android:strokeWidth="11.4" android:strokeLineCap="round"
+            android:fillColor="#00000000" />
+        <path android:pathData="M37,50H63"
+            android:strokeColor="#FFFFFFFF" android:strokeWidth="12.0" android:strokeLineCap="round"
+            android:fillColor="#00000000" />
+    </group>
+</vector>
