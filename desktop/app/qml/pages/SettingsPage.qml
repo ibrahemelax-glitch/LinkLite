@@ -1398,7 +1398,6 @@ Item {
                         Item {
                             id: islandBatteryPairRow
                             width: parent.width
-                            readonly property bool splitCols: width >= 460
                             readonly property bool splitCols: false
                             readonly property real colWidth: width
                             implicitHeight: batteryAlertsRow.implicitHeight

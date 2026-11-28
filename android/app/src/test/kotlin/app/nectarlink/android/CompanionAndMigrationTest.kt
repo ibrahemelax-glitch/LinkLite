@@ -63,7 +63,7 @@ class CompanionAndMigrationTest {
             dynamicColor = false,
         )
         assertEquals("graphite", legacy.theme)
-        assertEquals("system", legacy.mode)
+        assertEquals("dark", legacy.mode)
         assertEquals(Tokens.DEFAULT_SEED, legacy.seed)
         assertFalse(legacy.dynamicColor)
 
@@ -71,7 +71,7 @@ class CompanionAndMigrationTest {
             Appearance(theme = "", mode = "", seed = "", dynamicColor = true),
         )
         assertEquals("graphite", empty.theme)
-        assertEquals("system", empty.mode)
+        assertEquals("dark", empty.mode)
         assertEquals(Tokens.DEFAULT_SEED, empty.seed)
         assertTrue(empty.dynamicColor)
 
