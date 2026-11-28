@@ -117,9 +117,7 @@ pub fn start(data_dir: PathBuf, platform: Arc<dyn Platform>) -> std::io::Result<
 /// Computes the PC's advertised capabilities, advertising capture (`mirror.capture`)
 /// and input injection (`mirror.input`, `input.inject`) only when enabled for at
 /// least one paired device (or actively sharing).
-pub fn compute_capabilities(
-    #[allow(unused_variables)] node: Option<&Node>,
-) -> Vec<String> {
+pub fn compute_capabilities(#[allow(unused_variables)] node: Option<&Node>) -> Vec<String> {
     let mut caps = vec![
         // Another PC's clipboard lands here (#432); phones already send theirs.
         "clip.write".into(),

@@ -231,6 +231,7 @@ fn request_shutdown(action: &str) -> Result<(), String> {
 
 /// Whether the PC can hibernate now: supported, and turned on (`powercfg /h`
 /// leaves no hibernation file when it's off).
+#[allow(dead_code)]
 pub fn can_hibernate() -> bool {
     let mut caps = SYSTEM_POWER_CAPABILITIES::default();
     // SAFETY: GetPwrCapabilities fills the struct it's given.

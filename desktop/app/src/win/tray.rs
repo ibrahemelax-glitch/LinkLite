@@ -54,6 +54,7 @@ use windows::{
 };
 
 /// What the user or the system asked for.
+#[allow(dead_code)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TrayEvent {
     Open,

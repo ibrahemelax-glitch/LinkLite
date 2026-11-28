@@ -60,6 +60,7 @@ pub fn read() -> (Option<bool>, Option<bool>) {
 }
 
 /// Whether this PC has a radio NectarLink can report.
+#[allow(dead_code)]
 pub fn available() -> bool {
     let (wifi, bluetooth) = read();
     wifi.is_some() || bluetooth.is_some()

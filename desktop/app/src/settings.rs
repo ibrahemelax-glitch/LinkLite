@@ -27,6 +27,7 @@ pub enum Theme {
 
 impl Theme {
     /// The name QML and the settings file use.
+    #[allow(dead_code)]
     pub fn name(self) -> &'static str {
         match self {
             Theme::Bloom => "bloom",
